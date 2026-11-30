@@ -4,7 +4,7 @@
 
 ## 下载与运行
 
-首个发布标签为 `v0.1.0`。发布后，在私有仓库的 Releases 中选择当前系统和架构对应的制品，先核对同页 `SHA256SUMS`。
+首个发布标签为 `v0.1.0`。发布后，在仓库的 Releases 中选择当前系统和架构对应的制品，先核对同页 `SHA256SUMS`。
 
 | 系统 | 制品 |
 |---|---|
@@ -46,6 +46,6 @@ uv run pytest -q
 pwsh -File release/build.ps1
 ```
 
-构建默认使用本机系统和架构。也可显式选择与运行器相符的 `-TargetOs` 和 `-TargetArch`，例如 `-TargetOs windows -TargetArch amd64`。PR 和主分支执行离线检查。维护者在私有仓库推送版本标签后，发布工作流构建上述制品，并在通过对应平台冒烟后发布 `SHA256SUMS`。以该标签的实际工作流结果核对各平台状态。
+构建默认使用本机系统和架构。也可显式选择与运行器相符的 `-TargetOs` 和 `-TargetArch`，例如 `-TargetOs windows -TargetArch amd64`。PR 和主分支执行离线检查。维护者推送版本标签后，GitHub Actions 构建上述制品，并在通过对应平台冒烟后发布 `SHA256SUMS`。以该标签的实际工作流结果核对各平台状态。
 
 修改前查看文件所有权和验收范围。架构与 CLI 契约见 [pan_cli.md](pan_cli.md)，变更入口见 [Specs](specs/README.md)，贡献规则见 [AGENTS.md](AGENTS.md)。

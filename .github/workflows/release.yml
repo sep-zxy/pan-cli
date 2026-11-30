@@ -15,14 +15,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: 检查版本标签和仓库可见性
+      - name: 检查版本标签
         shell: pwsh
-        env:
-          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          if ($env:REPOSITORY_PRIVATE -ne 'true') { throw 'Release requires a private repository.' }
           $match = Select-String -LiteralPath 'pyproject.toml' -Encoding UTF8 -Pattern '^version = "([^"]+)"$' | Select-Object -First 1
           if (-not $match -or $env:GITHUB_REF_NAME -ne ('v' + $match.Matches[0].Groups[1].Value)) {
               throw 'Git tag must match the version in pyproject.toml.'
@@ -78,7 +75,7 @@ jobs:
           pattern: pan-cli-*
           path: assets
           merge-multiple: true
-      - name: 汇总校验和并发布到私有仓库
+      - name: 汇总校验和并发布
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
