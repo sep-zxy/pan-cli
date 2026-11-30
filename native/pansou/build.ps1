@@ -66,7 +66,7 @@ try {
     $env:GOOS = $TargetOs
     $env:GOARCH = $TargetArch
     $env:GOAMD64 = 'v1'
-    $go = Get-Command -Name go -CommandType Application
+    $go = Get-Command -Name go -CommandType Application | Select-Object -First 1
     # PanSou pins Sonic 1.14, which cannot compile with Go 1.26.
     & $go.Source get 'github.com/bytedance/sonic@v1.15.5'
     & $go.Source build -trimpath -buildvcs=false -ldflags '-s -w' -o $candidate 'pan_cli_main.go' 'pan_cli_plugins.go'
