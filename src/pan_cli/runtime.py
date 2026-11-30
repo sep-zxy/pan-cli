@@ -6,6 +6,7 @@ import hashlib
 import io
 import os
 import platform
+import re
 import shutil
 import sys
 import tarfile
@@ -49,6 +50,8 @@ _BDPAN_PACKAGES = {
     ),
 }
 _MAX_BDPAN_ARCHIVE_BYTES = 32 * 1024 * 1024
+_MAX_BDPAN_REDIRECTS = 3
+_BDPAN_CDN_EDGE = re.compile(r"9ed0106b2938aa9f-[0-9a-f]{16}\.jomoxc\.com")
 
 
 def runtime_cache_dir() -> Path:
@@ -79,12 +82,26 @@ def _is_verified_binary(path: Path, expected_sha256: str) -> bool:
 
 def _download_archive(url: str, checksum: str) -> bytes:
     archive = bytearray()
-    with httpx.Client(timeout=30.0) as client, client.stream("GET", url) as response:
-        response.raise_for_status()
-        for chunk in response.iter_bytes():
-            if len(archive) + len(chunk) > _MAX_BDPAN_ARCHIVE_BYTES:
-                raise ValueError("bdpan archive exceeds the download limit")
-            archive.extend(chunk)
+    target = httpx.URL(url)
+    with httpx.Client(timeout=30.0, follow_redirects=False) as client:
+        for _ in range(_MAX_BDPAN_REDIRECTS + 1):
+            # The official Windows ZIP redirects to an HTTPS edge on port 9082.
+            official_host = target.host == "issuecdn.baidupcs.com" and target.port is None
+            cdn_edge = _BDPAN_CDN_EDGE.fullmatch(target.host) and target.port == 9082
+            if target.scheme != "https" or target.userinfo or not (official_host or cdn_edge):
+                raise ValueError("bdpan CDN redirected to an unapproved endpoint")
+            with client.stream("GET", target) as response:
+                if response.next_request is not None:
+                    target = response.next_request.url
+                    continue
+                response.raise_for_status()
+                for chunk in response.iter_bytes():
+                    if len(archive) + len(chunk) > _MAX_BDPAN_ARCHIVE_BYTES:
+                        raise ValueError("bdpan archive exceeds the download limit")
+                    archive.extend(chunk)
+                break
+        else:
+            raise ValueError("bdpan CDN exceeded the redirect limit")
     if hashlib.sha256(archive).hexdigest() != checksum:
         raise ValueError("bdpan archive SHA-256 mismatch")
     return bytes(archive)

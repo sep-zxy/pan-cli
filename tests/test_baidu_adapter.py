@@ -102,13 +102,15 @@ async def test_check_auth_handles_success_and_missing_binary(tmp_path: Path, mon
     )
 
     response_bytes = b"unexpected archive"
+    archive_path = "/issue/netdisk/ai-bdpan/win/3.9.0/bdpan-3.9.0-windows-amd64.zip"
+    redirect = "https://unapproved.test/artifact.zip"
 
     def official_download(request: httpx.Request) -> httpx.Response:
         assert request.method == "GET"
-        assert request.url == (
-            "https://issuecdn.baidupcs.com/issue/netdisk/ai-bdpan/win/3.9.0/"
-            "bdpan-3.9.0-windows-amd64.zip"
-        )
+        if request.url == f"https://issuecdn.baidupcs.com{archive_path}":
+            return httpx.Response(302, headers={"Location": redirect})
+        assert request.url == redirect
+        assert request.url.host == "9ed0106b2938aa9f-3e7b593ec15acf94.jomoxc.com"
         return httpx.Response(200, content=response_bytes)
 
     real_client = httpx.Client
@@ -128,6 +130,21 @@ async def test_check_auth_handles_success_and_missing_binary(tmp_path: Path, mon
     with pytest.raises(PanCliError) as missing:
         await default.check_auth()
     assert missing.value.code == ErrorCode.BDPAN_NOT_FOUND
+    assert not portable.exists()
+    redirect = "http://issuecdn.baidupcs.com" + archive_path
+    with pytest.raises(PanCliError) as insecure:
+        await default.check_auth()
+    assert insecure.value.code == ErrorCode.BDPAN_NOT_FOUND
+    assert not portable.exists()
+    redirect = f"https://issuecdn.baidupcs.com{archive_path}"
+    with pytest.raises(PanCliError) as loop:
+        await default.check_auth()
+    assert loop.value.code == ErrorCode.BDPAN_NOT_FOUND
+    assert not portable.exists()
+    redirect = "https://9ed0106b2938aa9f-3e7b593ec15acf94.jomoxc.com:9082/artifact.zip"
+    with pytest.raises(PanCliError) as bad_checksum:
+        await default.check_auth()
+    assert bad_checksum.value.code == ErrorCode.BDPAN_NOT_FOUND
     assert not portable.exists()
     response_bytes = package_bytes
     assert (await default.check_auth()).authenticated
