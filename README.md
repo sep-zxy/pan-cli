@@ -9,16 +9,15 @@
 | 系统 | 制品 |
 |---|---|
 | Linux | `pan-cli-linux-amd64`、`pan-cli-linux-arm64` |
-| macOS | `pan-cli-darwin-amd64`、`pan-cli-darwin-arm64` |
 | Windows | `pan-cli-windows-amd64.exe` |
 
 发布包包含 Python 运行时、锁定依赖和本地 PanSou。PanSou 随请求启动、退出，无需 Docker 或常驻服务。首次调用需要百度后端的操作时，`pan-cli` 会按需获取并校验官方 `bdpan` 3.9.0，保存到用户缓存。也可通过 `drives.baidu.bdpan_bin` 显式指定已准备的程序。
 
-在 Windows PowerShell 中以 `Get-FileHash -Algorithm SHA256` 核对下载文件，随后运行 `./pan-cli-windows-amd64.exe doctor --json`。在 Linux 或 macOS 核对哈希后，用 `chmod +x` 授予下载文件执行权限，再从当前目录直接运行。下文以 `pan-cli` 为命令名，可替换为制品的实际路径。
+在 Windows PowerShell 中以 `Get-FileHash -Algorithm SHA256` 核对下载文件，随后运行 `./pan-cli-windows-amd64.exe doctor --json`。在 Linux 核对哈希后，用 `chmod +x` 授予下载文件执行权限，再从当前目录直接运行。下文以 `pan-cli` 为命令名，可替换为制品的实际路径。
 
 ## 配置与授权
 
-从模板复制所需配置。发布制品默认在 Windows 的 `%APPDATA%\pan-cli`，以及 Linux 和 macOS 的 `$XDG_CONFIG_HOME/pan-cli`（未设置时为 `~/.config/pan-cli`）查找 `config.yaml`、`.env` 和 `plugins/`。用户也可用 `--config` 显式指定配置文件。夸克需要设置 `QUARK_COOKIE` 环境变量，或写入私有 `.env`。`pan-cli doctor --json` 在 `data` 中分别报告 PanSou、启用网盘和插槽的状态。[配置模板](config.example.yaml)
+从模板复制所需配置。发布制品默认在 Windows 的 `%APPDATA%\pan-cli`，以及 Linux 的 `$XDG_CONFIG_HOME/pan-cli`（未设置时为 `~/.config/pan-cli`）查找 `config.yaml`、`.env` 和 `plugins/`。用户也可用 `--config` 显式指定配置文件。夸克需要设置 `QUARK_COOKIE` 环境变量，或写入私有 `.env`。`pan-cli doctor --json` 在 `data` 中分别报告 PanSou、启用网盘和插槽的状态。[配置模板](config.example.yaml)
 
 首次使用百度时，在同一用户与配置环境中完成授权：
 
