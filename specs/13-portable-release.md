@@ -4,7 +4,7 @@
 
 - 运行时与百度接入：`src/pan_cli/runtime.py`、`src/pan_cli/drives/baidu_bdpan.py`、`tests/test_baidu_adapter.py`。
 - CLI 与 PanSou：`src/pan_cli/main.py`、`src/pan_cli/slots/pansou.py`、`src/pan_cli/slots/loader.py`、`src/pan_cli/config.py`、`tests/test_cli.py`。
-- 构建和验收：`native/pansou/build.ps1`、`release/*`、`.github/workflows/*`。
+- 构建和验收：`native/pansou/build.ps1`、`release/*`、`.github/workflows/*`，以及 `pyproject.toml`、`uv.lock` 中的项目版本。
 - 文档：`AGENTS.md`、`README.md`、`pan_cli.md`、`skills/pan-media-manager/SKILL.md`、`specs/README.md`、本文件、`.gitignore`。
 
 保留已有命令与公共签名，新增百度授权入口。复用现有 Spec 02、09 的测试白名单。发行包独立冒烟由发布流水线执行。

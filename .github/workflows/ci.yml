@@ -22,6 +22,9 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: astral-sh/setup-uv@v7
         with:
           version: 0.11.18
@@ -30,6 +33,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          uv run --locked --python 3.12.16 ruff check src tests
-          uv run --locked --python 3.12.16 ruff format --check src tests
-          uv run --locked --python 3.12.16 pytest -q
+          uv run --locked --python 3.12 ruff check src tests
+          uv run --locked --python 3.12 ruff format --check src tests
+          uv run --locked --python 3.12 pytest -q

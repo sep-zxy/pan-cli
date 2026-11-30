@@ -1,6 +1,6 @@
 [project]
 name = "pan-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "Agent-first aggregated cloud media search and Baidu/Quark transfer CLI"
 readme = "pan_cli.md"
 requires-python = ">=3.11"
