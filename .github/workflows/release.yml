@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check-tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: 检查版本标签和仓库可见性
+        shell: pwsh
+        env:
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:REPOSITORY_PRIVATE -ne 'true') { throw 'Release requires a private repository.' }
+          $match = Select-String -LiteralPath 'pyproject.toml' -Encoding UTF8 -Pattern '^version = "([^"]+)"$' | Select-Object -First 1
+          if (-not $match -or $env:GITHUB_REF_NAME -ne ('v' + $match.Matches[0].Groups[1].Value)) {
+              throw 'Git tag must match the version in pyproject.toml.'
+          }
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+  checks:
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: [check-tag, checks]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, os: linux, arch: amd64, asset: pan-cli-linux-amd64}
+          - {runner: ubuntu-24.04-arm, os: linux, arch: arm64, asset: pan-cli-linux-arm64}
+          - {runner: macos-15-intel, os: darwin, arch: amd64, asset: pan-cli-darwin-amd64}
+          - {runner: macos-15, os: darwin, arch: arm64, asset: pan-cli-darwin-arm64}
+          - {runner: windows-2025, os: windows, arch: amd64, asset: pan-cli-windows-amd64.exe}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: 0.11.18
+          enable-cache: true
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.26.4
+          cache: false
+      - name: 构建单文件
+        run: ./release/build.ps1 -TargetOs '${{ matrix.os }}' -TargetArch '${{ matrix.arch }}'
+      - name: 在当前平台运行发行包烟测
+        run: ./release/smoke.ps1 -Binary 'dist/${{ matrix.asset }}'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          compression-level: 0
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: pan-cli-*
+          path: assets
+          merge-multiple: true
+      - name: 汇总校验和并发布到私有仓库
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $names = @('pan-cli-darwin-amd64', 'pan-cli-darwin-arm64', 'pan-cli-linux-amd64', 'pan-cli-linux-arm64', 'pan-cli-windows-amd64.exe')
+          $assets = foreach ($name in $names) { Get-Item -LiteralPath (Join-Path 'assets' $name) }
+          $sums = Join-Path 'assets' 'SHA256SUMS'
+          $assets | ForEach-Object {
+              $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$hash  $($_.Name)"
+          } | Set-Content -LiteralPath $sums -Encoding UTF8
+          gh release create $env:GITHUB_REF_NAME @($assets.FullName) $sums --verify-tag --generate-notes

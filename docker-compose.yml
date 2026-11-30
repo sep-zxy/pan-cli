@@ -1,0 +1,13 @@
+services:
+  pansou:
+    image: ghcr.io/fish2018/pansou:latest
+    container_name: pan-cli-pansou
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      - TZ=Asia/Shanghai
+      # 若宿主机访问 qmp4 等站点需要代理，可按需开启：
+      # - PROXY=http://host.docker.internal:7897
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,60 @@
+network:
+  proxy_url: "http://127.0.0.1:7897"   # 仅对声明 use_proxy: true 的插槽生效
+  default_timeout_sec: 8.0
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+
+pansou:
+  base_url: ""                         # 留空使用本地 PanSou，填 URL 连接外部 PanSou
+  primary_plugins: ["qiwei", "quarktv"]
+  fallback_min_valid: 3                # Tier 1 有效验活数低于此值自动触发兜底
+  fallback_timeout_sec: 12.0
+
+funnel:
+  default_inspect_limit: 8             # 单次默认验活数量上限
+  per_drive_concurrency: 2             # 单网盘最大并发验活数
+  jitter_ms: [300, 600]                # 验活请求随机休眠区间
+
+session:
+  db_path: "~/.local/share/pan-cli/sessions.db"
+  ttl_hours: 24
+
+slots:
+  sidhub:
+    enabled: true
+    priority: 100
+    use_proxy: false
+    domains: ["https://sidhub.cc", "https://seedog.cc"]
+    max_detail_pages: 3
+    max_redirect_resolves: 12          # 限制中转页最大解析次数，防止请求风暴
+  wpzyz:
+    enabled: true
+    priority: 85
+    use_proxy: false
+    domains: ["https://www.wpzyz.top"]
+  cinemafan:
+    enabled: true
+    priority: 80
+    use_proxy: false
+    domains: ["https://www.cinemafan.org"]
+    max_detail_pages: 3
+  pansou_primary:
+    enabled: true
+    priority: 90
+    use_proxy: false
+
+drives:
+  baidu:
+    enabled: true
+    bdpan_bin: "bdpan"                # 优先查找 build/bdpan，也可填官方程序的绝对路径
+    sandbox_root: "/apps/bdpan"        # 官方 bdpan 强制沙箱前缀
+    library_root: "/apps/bdpan/影视仓" # 与网易爆米花挂载目录保持一致
+  quark:
+    enabled: true
+    cookie_env: "QUARK_COOKIE"
+    library_root: "/影视仓"
+    use_proxy: false                   # 强制直连，严禁走代理
+
+post_save:
+  clean_extensions: [".txt", ".url", ".htm", ".html", ".jpg", ".jpeg", ".png", ".gif", ".apk", ".exe"]
+  clean_video_max_mb: 50               # 清理小于 50MB 的疑似广告短片
+  keep_extensions: [".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".nfo"]

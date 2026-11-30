@@ -1,0 +1,18 @@
+name: "example_movie_site"
+enabled: false
+priority: 70
+use_proxy: false
+domains:
+  - "https://example-pan.com"
+
+search:
+  url: "{domain}/search?q={keyword}"
+  method: "GET"
+  item_selector: ".movie-list .item"
+  title_selector: "h3 a::text"
+  detail_url_selector: "h3 a::attr(href)"
+  max_details: 3
+
+detail:
+  content_selector: ".download-box"
+  custom_link_regex: null

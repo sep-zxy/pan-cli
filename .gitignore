@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+dist/
+build/
+cache/
+.cache/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets & local runtime state
+.env
+.env.*
+!.env.example
+config.yaml
+config.local.yaml
+.bdpan/
+credentials.json
+tokens.json
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+plugins/custom/*.py
+plugins/yaml/*.yaml
+!plugins/yaml/*.example
