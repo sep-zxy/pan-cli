@@ -7,11 +7,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
 function Invoke-ReleaseTool([string]$Tool, [string[]]$Arguments) {
-    if (Get-Command -Name rtk -CommandType Application -ErrorAction SilentlyContinue) {
-        & rtk proxy $Tool @Arguments
-    } else {
-        & $Tool @Arguments
-    }
+    & $Tool @Arguments
 }
 
 if (-not $TargetOs) {

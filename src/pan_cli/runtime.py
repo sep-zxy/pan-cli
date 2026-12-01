@@ -85,9 +85,9 @@ def _download_archive(url: str, checksum: str) -> bytes:
     target = httpx.URL(url)
     with httpx.Client(timeout=30.0, follow_redirects=False) as client:
         for _ in range(_MAX_BDPAN_REDIRECTS + 1):
-            # The official Windows ZIP redirects to an HTTPS edge on port 9082.
+            # The official Windows ZIP redirects to an HTTPS edge on port 443 or 9082.
             official_host = target.host == "issuecdn.baidupcs.com" and target.port is None
-            cdn_edge = _BDPAN_CDN_EDGE.fullmatch(target.host) and target.port == 9082
+            cdn_edge = _BDPAN_CDN_EDGE.fullmatch(target.host) and target.port in (None, 443, 9082)
             if target.scheme != "https" or target.userinfo or not (official_host or cdn_edge):
                 raise ValueError("bdpan CDN redirected to an unapproved endpoint")
             with client.stream("GET", target) as response:

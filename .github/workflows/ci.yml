@@ -6,20 +6,17 @@ on:
     branches: [main]
   workflow_call:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  checks:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, windows-2025]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: pwsh
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -29,10 +26,30 @@ jobs:
         with:
           version: 0.11.18
           enable-cache: true
-      - name: 检查代码和运行离线测试
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          uv run --locked --python 3.12 ruff check src tests
-          uv run --locked --python 3.12 ruff format --check src tests
-          uv run --locked --python 3.12 pytest -q
+      - run: uv sync --locked --python 3.12
+      - run: uv run --no-sync ruff check src tests
+      - run: uv run --no-sync ruff format --check src tests
+      - run: uv build --wheel
+
+  test:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: 0.11.18
+          enable-cache: true
+      - run: uv sync --locked --python 3.12
+      - run: uv run --no-sync pytest -q
+      - run: >-
+          uv run --no-sync pytest tests/test_e2e_integration.py
+          -m integration -k test_integration_skill_commands_match_cli_help -q

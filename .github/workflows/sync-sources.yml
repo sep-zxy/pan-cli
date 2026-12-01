@@ -1,0 +1,66 @@
+name: Weekly Sources Sync
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-sources
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: 0.11.18
+          enable-cache: true
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.26.4
+          cache: false
+      - name: Sync Python dependencies
+        run: uv sync --locked --python 3.12
+      - name: Build local PanSou binary for probing
+        run: pwsh -NoLogo -NoProfile -File native/pansou/build.ps1 -TargetOs linux -TargetArch amd64
+      - name: Sync and probe upstream PanSou sources
+        run: uv run --no-sync pan-cli sources sync --max-probes 60 --json
+      - name: Verify lint and unit suite after sync
+        run: |
+          uv run --no-sync ruff check src tests
+          uv run --no-sync ruff format --check src tests
+          uv run --no-sync pytest -q
+      - name: Create or update PR if curated registry changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- sources_registry.json; then
+            echo "No changes to sources_registry.json."
+            exit 0
+          fi
+          branch="chore/sync-sources"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add sources_registry.json
+          git commit -m "chore: 定时同步并筛选上游高质量影视源"
+          git push --force origin "$branch"
+          if ! gh pr view "$branch" >/dev/null 2>&1; then
+            gh pr create \
+              --head "$branch" \
+              --base main \
+              --title "chore: 定时同步上游 PanSou 高质量源" \
+              --body "每周自动从 fish2018/pansou 同步新增网站插件与 TG 频道，筛选返回真实百度/夸克网盘链接的高质量源并更新 sources_registry.json。"
+          fi
