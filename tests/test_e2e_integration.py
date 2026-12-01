@@ -16,13 +16,20 @@ pytestmark = pytest.mark.integration
 _ROOT = Path(__file__).resolve().parents[1]
 _SKILL = _ROOT / "skills" / "pan-media-manager" / "SKILL.md"
 _CLI = Path(sysconfig.get_path("scripts")) / ("pan-cli.exe" if os.name == "nt" else "pan-cli")
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(_CLI), *args],
         cwd=_ROOT,
-        env={**os.environ, "PYTHONIOENCODING": "utf-8", "NO_COLOR": "1", "COLUMNS": "120"},
+        env={
+            **os.environ,
+            "PYTHONIOENCODING": "utf-8",
+            "NO_COLOR": "1",
+            "_TYPER_FORCE_DISABLE_TERMINAL": "1",
+            "COLUMNS": "120",
+        },
         capture_output=True,
         encoding="utf-8",
         timeout=120,
@@ -90,11 +97,12 @@ def test_integration_skill_commands_match_cli_help():
     } <= documented.keys()
     root_help = _run_cli("--help")
     assert root_help.returncode == 0, root_help.stderr
+    root_help_text = _ANSI_RE.sub("", root_help.stdout)
     for cmd_path, options in documented.items():
-        assert re.search(rf"\b{re.escape(cmd_path[0])}\b", root_help.stdout), cmd_path
+        assert re.search(rf"\b{re.escape(cmd_path[0])}\b", root_help_text), cmd_path
         result = _run_cli(*cmd_path, "--help")
         assert result.returncode == 0, result.stderr
-        help_options = set(re.findall(r"--[a-z][a-z0-9-]*", result.stdout))
+        help_options = set(re.findall(r"--[a-z][a-z0-9-]*", _ANSI_RE.sub("", result.stdout)))
         assert options <= help_options, (
             f"{' '.join(cmd_path)} 缺少参数 {sorted(options - help_options)}"
         )
