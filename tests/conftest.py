@@ -147,5 +147,6 @@ def tmp_config(tmp_path: Path) -> AppConfig:
     """Isolated AppConfig pointing session DB to pytest tmp_path."""
     cfg = AppConfig()
     cfg.session.db_path = str(tmp_path / "sessions.db")
+    cfg.pansou.sources_registry_path = str(tmp_path / "sources_registry.json")
     cfg.funnel.jitter_ms = (0, 0)
     return cfg

@@ -1,0 +1,2459 @@
+{
+  "version": 1,
+  "upstream_repo": "fish2018/pansou",
+  "upstream_commit": "221665fb2c9279f22af4684ea2d8c0c331eac1cc",
+  "last_synced_at": "2026-11-30T17:51:40+00:00",
+  "ttl_hours": 168,
+  "plugins": [
+    {
+      "name": "488run",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 90,
+      "avg_ms": 8621,
+      "last_valid_count": 101,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "5266ys",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "ahhhhfs",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 148,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "aikanzy",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 137,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "aipan",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 55,
+      "avg_ms": 8621,
+      "last_valid_count": 5,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "alupan",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 158,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "ash",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 148,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "bixin",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 162,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "btbtlb",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "buerchen",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "cldi",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "clmao",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "clxiong",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "cyg",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "daishudj",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 134,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "diduan",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 65,
+      "avg_ms": 8621,
+      "last_valid_count": 5,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "discourse",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 133,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "djgou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "duanjuw",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "duoduo",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "dy4k",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "dygang",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "dyyj",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "dyyjpro",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "erxiao",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 125,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "erxiaopan",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 73,
+      "avg_ms": 8621,
+      "last_valid_count": 13,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "feikuai",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "gaoqing888",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "gying",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "haisou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 166,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "haitunsou",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 56,
+      "avg_ms": 8621,
+      "last_valid_count": 6,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "hdmoli",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "hdr4k",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 167,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "hjzhencai",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "huban",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 66,
+      "avg_ms": 8621,
+      "last_valid_count": 6,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "hunhepan",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 90,
+      "avg_ms": 8621,
+      "last_valid_count": 52,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "ikantv",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 53,
+      "avg_ms": 8621,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "javdb",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 139,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "jikepan",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 160,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "jsnoteclub",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "jupansou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 156,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "jutoushe",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 53,
+      "avg_ms": 8621,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "kkmao",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 151,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "kkv",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "kpkuang",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 68,
+      "avg_ms": 8621,
+      "last_valid_count": 8,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "labi",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "leijing",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 162,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "leso",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 66,
+      "avg_ms": 8621,
+      "last_valid_count": 6,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "libvio",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "lingjisp",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "lou1",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "meitizy",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 53,
+      "avg_ms": 8621,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "melost",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 80,
+      "avg_ms": 8621,
+      "last_valid_count": 146,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "miaoso",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 155,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "mikuclub",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 141,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "miosou",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 52,
+      "avg_ms": 8621,
+      "last_valid_count": 2,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "mizixing",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 138,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "muou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "nsgame",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "nyaa",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "ouge",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "pan365",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "pan666",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 119,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "panlian",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "pansearch",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 67,
+      "avg_ms": 8621,
+      "last_valid_count": 7,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "panta",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 141,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "panwiki",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 138,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "panyq",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 139,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "panzun",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 140,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "pianku",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 143,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "pioz",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 153,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "qingying",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 140,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "qiwei",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "qqpd",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "quark4k",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 51,
+      "avg_ms": 8621,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "quarkres",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "quarksoo",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "quarktv",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "qupanshe",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 123,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "qupansou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 134,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "rrbt",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "sdso",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 129,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "shandian",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "sopanya",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "sousou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "susu",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "thepiratebay",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "ting77",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "u3c3",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "wanou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "weibo",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "woniu",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "wuji",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 126,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "xb6v",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "xdpan",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "xdyh",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 129,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "xiaoji",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 128,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "xiaokupan",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 90,
+      "avg_ms": 8621,
+      "last_valid_count": 43,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "xiaoyu",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 51,
+      "avg_ms": 8621,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "xiaozhang",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 55,
+      "avg_ms": 8621,
+      "last_valid_count": 5,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "xinjuc",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 125,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "xuexizhinan",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 127,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "xys",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 139,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "yingso",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "quark"
+      ],
+      "quality_score": 80,
+      "avg_ms": 8621,
+      "last_valid_count": 45,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "yiove",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 143,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "ypfxw",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 154,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "yuhuage",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 153,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:48:50+00:00",
+      "origin": "upstream",
+      "compiled": false
+    },
+    {
+      "name": "yulinshufa",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "yunso",
+      "enabled": true,
+      "tier": "primary",
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "quality_score": 90,
+      "avg_ms": 8621,
+      "last_valid_count": 75,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "yunsou",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "zhizhen",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "zlxapp",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    },
+    {
+      "name": "zxzj",
+      "enabled": false,
+      "tier": "primary",
+      "drives": [],
+      "quality_score": 0,
+      "avg_ms": 8621,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream",
+      "compiled": true
+    }
+  ],
+  "channels": [
+    {
+      "name": "tgsearchers7",
+      "enabled": true,
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 4,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Aliyun_4K_Movies",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpanx",
+      "enabled": true,
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 2,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yp123pan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpanxunlei",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "tianyifc",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "peccxinpd",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "gotopan",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 2,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "PanjClub",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "baicaoZY",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "MCPH02",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "MCPH03",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "bdwpzhpd",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Q66Share",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "ucwpzy",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "shareAliyun",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Quark_Movies",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "XiangxiuNBB",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "ucquark",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "xx123pan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yingshifenxiang123",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "zyfb123",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Lsp115",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "taoxgzy",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Channel_Shares_115",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "vip115hot",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "wp123zy",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpan139",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpan189",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpanuc",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yydf_hzl",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "leoziyuan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yoyokuakeduanju",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "TG654TG",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "QukanMovie",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yeqingjie_GJG666",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "movielover8888_film3",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Baidu_netdisk",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "D_wusun",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "FLMdongtianfudi",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "KaiPanshare",
+      "enabled": true,
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 2,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "rjyxfx",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "PikPak_Share_Channel",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "newproductsourcing",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "QuarkFree",
+      "enabled": true,
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpanNB",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "kkdj001",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "xxzlzn",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "pxyunpanxunlei",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "jxwpzy",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "kuakedongman",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "xiangnikanj",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "solidsexydoll",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "guoman4K",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "zdqxm",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "kduanju",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "cilidianying",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "CBduanju",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "SharePanFilms",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "dzsgx",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "BooksRealm",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "douerpan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Netdisk_Movies",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpanquark",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "ciliziyuanku",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "jzmm_123pan",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "wpan8",
+      "enabled": true,
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 3,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "mqte5",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "regengguangya",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "regeng115",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "regeng123",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yy80986098",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "pan_guangya",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "guangyapan_episode",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "guangya_hdhive",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "guangyapindao",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "quark_res",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "domgmingapk",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "dianying4k",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "tgbokee",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "ucshare",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "gokuapan",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "WFYSFX03",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "gimy100",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "gimy115iso",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "fcij5",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "xvth5",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "xuexiziliaobaibaoku",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 2,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "phzvip",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 1,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "jdbigdiscount",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "youxigs",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 6,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "zhoulanziyuan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "seedhub_pro",
+      "enabled": true,
+      "drives": [
+        "baidu",
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 35,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "jnjy_5",
+      "enabled": true,
+      "drives": [
+        "quark"
+      ],
+      "avg_ms": 9960,
+      "last_valid_count": 2,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "xxziliao",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "wpzyk",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "ruanjianfenxiang77",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "jpnd5",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "XunLeiPinDao",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "a123fxme",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "WPpindao",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "kuyupan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "djya5",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "zh_vip",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "gdsharing",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "guangyaya2026",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "alyp_17362",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "baidyunpan",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "yunpans",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "rbzhwpzy",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    },
+    {
+      "name": "Panzi88com",
+      "enabled": false,
+      "drives": [],
+      "avg_ms": 9960,
+      "last_valid_count": 0,
+      "last_checked_at": "2026-11-30T17:51:40+00:00",
+      "origin": "upstream"
+    }
+  ],
+  "custom_sites": []
+}

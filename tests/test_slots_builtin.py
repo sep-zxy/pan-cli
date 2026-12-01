@@ -124,6 +124,25 @@ async def test_cinemafan_parses_movie_cloud_blocks_with_multi_passcodes() -> Non
     ]
     assert {item.page_url for item in found} == {"https://www.cinemafan.org/post/movie"}
 
+    def serve_shortlink(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "url.facai88.cn":
+            return httpx.Response(307, headers={"Location": "https://pan.quark.cn/s/facai123"})
+        if request.url.path == "/":
+            return httpx.Response(
+                200,
+                html="<div class='grid'><a href='https://www.cinemafan.org/All_Cloud/99.html'>测试电影</a></div>",
+            )
+        return httpx.Response(
+            200,
+            html="<article class='post-content'><a href='https://url.facai88.cn/AbCd'>夸克</a></article>",
+        )
+
+    async with _client(serve_shortlink) as client:
+        modern = await CinemafanSlot(AppConfig(), client=client).search("测试电影")
+    assert [(item.drive_type, item.share_url) for item in modern] == [
+        ("quark", "https://pan.quark.cn/s/facai123")
+    ]
+
 
 async def test_slot_timeout_or_http_error_propagates_for_orchestrator_isolation() -> None:
     config = AppConfig()

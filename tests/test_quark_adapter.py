@@ -55,7 +55,9 @@ async def test_default_client_disables_env_proxy(monkeypatch: pytest.MonkeyPatch
     assert (await adapter.check_auth()).authenticated
 
 
-async def test_check_auth_reports_missing_cookie_and_401() -> None:
+async def test_check_auth_reports_missing_cookie_and_401(
+    tmp_path: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def no_request(request: httpx.Request) -> httpx.Response:
         pytest.fail(f"Unexpected auth request: {request.method} {request.url.path}")
 
@@ -74,6 +76,50 @@ async def test_check_auth_reports_missing_cookie_and_401() -> None:
     assert missing.message == "QUARK_COOKIE 未配置"
     assert not expired.authenticated
     assert "QUARK_COOKIE" in expired.message
+
+    # Verify QR login flow + persistent cookie storage
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("QUARK_COOKIE", raising=False)
+
+    def qr_flow(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/cas/ajax/getTokenForQrcodeLogin":
+            return httpx.Response(
+                200, json={"status": 2000000, "data": {"members": {"token": "qr_tok"}}}
+            )
+        if request.url.path == "/cas/ajax/getServiceTicketByQrcodeToken":
+            return httpx.Response(
+                200, json={"status": 2000000, "data": {"members": {"service_ticket": "st_123"}}}
+            )
+        if request.url.path == "/account/info":
+            return httpx.Response(
+                200,
+                json={"success": True},
+                headers={"set-cookie": "__pus=pus_val; Path=/"},
+            )
+        assert request.url.path == f"{API}/file/sort"
+        return httpx.Response(
+            200,
+            json={"status": 200, "code": 0, "data": {"list": []}},
+            headers={"set-cookie": "__puus=puus_val; Path=/"},
+        )
+
+    async with _client(qr_flow) as client:
+        adapter = QuarkDriveAdapter(QuarkDriveConfig(), "", client=client)
+        step1 = await adapter.authorize()
+        assert step1["status"] == "authorization_required"
+        assert step1["qr_url"].startswith("https://su.quark.cn/4_eMHBJ?")
+        assert "token=qr_tok" in step1["qr_url"]
+        assert "ssb=weblogin" in step1["qr_url"]
+        step2 = await adapter.authorize(token="qr_tok", request_id=step1["request_id"])
+        assert step2["status"] == "authenticated"
+        assert "__pus=pus_val" in adapter.cookie
+        assert "__puus=puus_val" in adapter.cookie
+
+    from pan_cli.config import AppConfig
+
+    reloaded = AppConfig()
+    assert "__pus=pus_val" in reloaded.get_quark_cookie()
 
 
 async def test_inspect_share_exchanges_token_and_drills_subdir() -> None:

@@ -70,16 +70,31 @@ def test_integration_search_movie_live():
 def test_integration_skill_commands_match_cli_help():
     skill_text = _SKILL.read_text(encoding="utf-8")
     examples = [shlex.split(example) for example in re.findall(r"`pan-cli ([^`\n]+)`", skill_text)]
-    documented: dict[str, set[str]] = {}
-    for command, *args in examples:
-        documented.setdefault(command, set()).update(arg for arg in args if arg.startswith("--"))
+    documented: dict[tuple[str, ...], set[str]] = {}
+    for tokens in examples:
+        if tokens[0] == "sources" and len(tokens) > 1 and not tokens[1].startswith("-"):
+            cmd_path = ("sources", tokens[1])
+            args = tokens[2:]
+        else:
+            cmd_path = (tokens[0],)
+            args = tokens[1:]
+        documented.setdefault(cmd_path, set()).update(arg for arg in args if arg.startswith("--"))
 
-    assert {"search", "inspect", "save", "ls", "doctor"} <= documented.keys()
+    assert {
+        ("search",),
+        ("inspect",),
+        ("save",),
+        ("ls",),
+        ("doctor",),
+        ("sources", "sync"),
+    } <= documented.keys()
     root_help = _run_cli("--help")
     assert root_help.returncode == 0, root_help.stderr
-    for command, options in documented.items():
-        assert re.search(rf"\b{re.escape(command)}\b", root_help.stdout), command
-        result = _run_cli(command, "--help")
+    for cmd_path, options in documented.items():
+        assert re.search(rf"\b{re.escape(cmd_path[0])}\b", root_help.stdout), cmd_path
+        result = _run_cli(*cmd_path, "--help")
         assert result.returncode == 0, result.stderr
         help_options = set(re.findall(r"--[a-z][a-z0-9-]*", result.stdout))
-        assert options <= help_options, f"{command} 缺少参数 {sorted(options - help_options)}"
+        assert options <= help_options, (
+            f"{' '.join(cmd_path)} 缺少参数 {sorted(options - help_options)}"
+        )

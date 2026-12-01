@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 DriveType = Literal["baidu", "quark"]
 DriveFilter = Literal["all", "baidu", "quark"]
+MediaTypeFilter = Literal["all", "movie", "series", "anime", "variety"]
 CandidateStatus = Literal["pending", "valid", "invalid"]
 WarningCode = Literal[
     "ENCRYPTED_ARCHIVE",

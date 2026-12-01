@@ -58,6 +58,18 @@ async def test_search_respects_inspect_limit_and_remaining_count(tmp_config: App
         "remaining_uninspected": 7,
     }
 
+    class AliasSlot(FakeSearchSlot):
+        async def search(self, keyword: str, limit: int = 20):
+            return [_raw(99 if keyword == "别名" else 1)]
+
+    aliased, _, _ = await _orchestrator(tmp_config, [AliasSlot("sidhub")]).search(
+        "主片名", aliases=["别名"], limit=5
+    )
+    assert [c.share_url for c in aliased.candidates] == [
+        "https://pan.quark.cn/s/film1",
+        "https://pan.quark.cn/s/film99",
+    ]
+
 
 async def test_search_triggers_fallback_when_valid_below_threshold(tmp_config: AppConfig):
     fallback = FakeSearchSlot(

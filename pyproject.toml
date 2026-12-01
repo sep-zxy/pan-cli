@@ -15,6 +15,10 @@ dependencies = [
     "pyyaml>=6.0.1",
 ]
 
+[project.optional-dependencies]
+# Cloudflare 过盾（SeedHub 等站点）所需的真实浏览器驱动；按需安装
+cf = ["playwright>=1.40"]
+
 [project.scripts]
 pan-cli = "pan_cli.main:app"
 

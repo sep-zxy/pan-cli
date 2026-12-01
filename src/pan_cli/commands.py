@@ -23,6 +23,7 @@ from pan_cli.models import (
     EnvelopeMeta,
     InspectData,
     LsData,
+    MediaTypeFilter,
     NormalizedCandidate,
     RemoteFile,
     SaveData,
@@ -131,6 +132,8 @@ async def handle_search(
     limit: int,
     fallback: bool,
     slot_names: list[str] | None,
+    aliases: list[str] | None = None,
+    media_type: MediaTypeFilter = "all",
     session_store: SessionStore | None = None,
     adapters: dict[DriveType, DriveAdapter] | None = None,
     slots: Sequence[SearchSlot] | None = None,
@@ -155,7 +158,9 @@ async def handle_search(
     else:
         data, sid, triggered = await orchestrator.search(
             keyword or "",
+            aliases=aliases,
             drive_filter=drive,
+            media_type=media_type,
             limit=limit,
             use_fallback=fallback,
             slot_names=slot_names,

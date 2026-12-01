@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import posixpath
 import re
+import time
 from collections import Counter, deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 
-from pan_cli.config import DEFAULT_USER_AGENT, QuarkDriveConfig
+from pan_cli.config import DEFAULT_USER_AGENT, QuarkDriveConfig, save_quark_cookie
 from pan_cli.drives.base import DriveAdapter
 from pan_cli.errors import ErrorCode, PanCliError
 from pan_cli.models import AuthStatus, RemoteFile, ShareInspection, TransferResult
@@ -22,6 +24,25 @@ _API = "/1/clouddrive"
 _SHARE = "/share/sharepage"
 _PAGE_SIZE = 100
 _POLL_TIMEOUT = 30
+_QUARK_CAS_BASE = "https://uop.quark.cn"
+_QUARK_ACCOUNT_INFO = "https://pan.quark.cn/account/info"
+_QUARK_SCAN_PAGE = "https://su.quark.cn/4_eMHBJ"
+
+
+def _build_quark_qr_url(token: str) -> str:
+    return f"{_QUARK_SCAN_PAGE}?" + urlencode(
+        {
+            "token": token,
+            "client_id": "532",
+            "ssb": "weblogin",
+            "uc_param_str": "",
+            "uc_biz_str": "S:custom|OPT:SAREA@0|OPT:IMMERSIVE@1|OPT:BACK_BTN_STYLE@0",
+        }
+    )
+
+
+_QUARK_AUTH_HINT = "请运行 pan-cli auth quark --wait 完成扫码登录，Cookie 将自动持久化保存。"
+logger = logging.getLogger("pan_cli")
 _ERROR_STATUSES = {401: ErrorCode.QUARK_COOKIE_EXPIRED, 429: ErrorCode.RATE_LIMITED}
 _ERROR_CODES = {
     "31001": ErrorCode.QUARK_COOKIE_EXPIRED,
@@ -123,7 +144,9 @@ class QuarkDriveAdapter(DriveAdapter):
     @asynccontextmanager
     async def _session(self) -> AsyncIterator[httpx.AsyncClient]:
         if not self.cookie.strip():
-            raise PanCliError(ErrorCode.QUARK_COOKIE_EXPIRED, "QUARK_COOKIE 未配置")
+            raise PanCliError(
+                ErrorCode.QUARK_COOKIE_EXPIRED, "QUARK_COOKIE 未配置", hint=_QUARK_AUTH_HINT
+            )
         if self._client is not None:
             yield self._client
         else:
@@ -490,6 +513,132 @@ class QuarkDriveAdapter(DriveAdapter):
                 client, "POST", "/file/rename", body={"fid": fid, "file_name": new_name}
             )
         return True
+
+    async def authorize(
+        self,
+        *,
+        token: str | None = None,
+        request_id: str | None = None,
+        wait: bool = False,
+        timeout_sec: float = 120.0,
+    ) -> dict[str, Any]:
+        """Run Quark official QR login and persist the resulting session cookie."""
+        if self.cookie.strip() and not token:
+            status = await self.check_auth()
+            if status.authenticated:
+                return {"status": "authenticated", "message": "夸克网盘已登录。"}
+
+        @asynccontextmanager
+        async def auth_client() -> AsyncIterator[httpx.AsyncClient]:
+            if self._client is not None:
+                yield self._client
+                return
+            async with httpx.AsyncClient(
+                trust_env=False,
+                headers={"User-Agent": DEFAULT_USER_AGENT, "Referer": "https://pan.quark.cn/"},
+            ) as client:
+                yield client
+
+        sleep = self._sleep_fn or asyncio.sleep
+        req_id = request_id or str(int(time.time() * 1000))
+        async with auth_client() as client:
+            if not token:
+                resp = await client.get(
+                    f"{_QUARK_CAS_BASE}/cas/ajax/getTokenForQrcodeLogin",
+                    params={"client_id": "532", "v": "1.2", "request_id": req_id},
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                token = (data.get("data") or {}).get("members", {}).get("token")
+                if data.get("status") != 2000000 or not isinstance(token, str) or not token:
+                    raise PanCliError(
+                        ErrorCode.QUARK_COOKIE_EXPIRED,
+                        "获取夸克登录二维码失败。",
+                        retryable=True,
+                    )
+                qr_url = _build_quark_qr_url(token)
+                if not wait:
+                    return {
+                        "status": "authorization_required",
+                        "token": token,
+                        "request_id": req_id,
+                        "qr_url": qr_url,
+                        "message": "请用夸克 App 扫描 qr_url 授权后，再带 --token 完成登录。",
+                    }
+                logger.info("请用手机夸克 App 扫码或打开确认登录: %s", qr_url)
+
+            deadline = time.monotonic() + timeout_sec
+            while True:
+                poll_resp = await client.get(
+                    f"{_QUARK_CAS_BASE}/cas/ajax/getServiceTicketByQrcodeToken",
+                    params={
+                        "client_id": "532",
+                        "v": "1.2",
+                        "token": token,
+                        "request_id": str(int(time.time() * 1000)),
+                    },
+                )
+                poll_resp.raise_for_status()
+                poll_data = poll_resp.json()
+                code = poll_data.get("status")
+                if code == 2000000:
+                    ticket = (poll_data.get("data") or {}).get("members", {}).get("service_ticket")
+                    if not isinstance(ticket, str) or not ticket:
+                        raise PanCliError(
+                            ErrorCode.QUARK_COOKIE_EXPIRED, "夸克扫码未返回 service_ticket。"
+                        )
+                    break
+                if code == 50004001:
+                    if not wait:
+                        return {
+                            "status": "authorization_required",
+                            "token": token,
+                            "request_id": req_id,
+                            "qr_url": _build_quark_qr_url(token),
+                            "message": "等待手机夸克扫码确认。",
+                        }
+                    if time.monotonic() >= deadline:
+                        raise PanCliError(
+                            ErrorCode.QUARK_COOKIE_EXPIRED,
+                            "夸克扫码登录超时，请重新获取二维码。",
+                            retryable=True,
+                            hint=_QUARK_AUTH_HINT,
+                        )
+                    await sleep(2.0)
+                    continue
+                raise PanCliError(
+                    ErrorCode.QUARK_COOKIE_EXPIRED,
+                    "夸克登录二维码已失效，请重新获取。",
+                    retryable=True,
+                    hint=_QUARK_AUTH_HINT,
+                )
+
+            info_resp = await client.get(
+                _QUARK_ACCOUNT_INFO, params={"st": ticket, "lw": "scan"}, follow_redirects=False
+            )
+            info_resp.raise_for_status()
+            info_json = info_resp.json()
+            if not info_json.get("success"):
+                raise PanCliError(
+                    ErrorCode.QUARK_COOKIE_EXPIRED,
+                    f"夸克换取会话失败：{info_json.get('msg') or '未知错误'}",
+                )
+            await client.get(
+                f"{self.BASE_URL}{_API}/file/sort",
+                params={"pr": "ucpro", "fr": "pc", "pdir_fid": "0", "_size": "1"},
+                follow_redirects=False,
+            )
+            cookies = {k: v for k, v in client.cookies.items() if v}
+            if not cookies:
+                raise PanCliError(ErrorCode.QUARK_COOKIE_EXPIRED, "夸克登录后未获取到有效 Cookie。")
+            cookie_str = "; ".join(f"{k}={v}" for k, v in cookies.items())
+            self.cookie = cookie_str
+            saved_path = save_quark_cookie(cookie_str)
+            return {
+                "status": "authenticated",
+                "cookie_path": str(saved_path),
+                "message": "夸克网盘登录成功，Cookie 已持久化保存。",
+            }
 
     async def delete(self, paths: list[str]) -> bool:
         parts = [_path_parts(path) for path in paths]

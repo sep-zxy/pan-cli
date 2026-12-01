@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import posixpath
+from contextlib import suppress
 from pathlib import Path
 
 import yaml
@@ -28,17 +29,40 @@ class PanSouConfig(BaseModel):
     primary_plugins: list[str] = Field(default_factory=lambda: ["qiwei", "quarktv"])
     fallback_min_valid: int = 3
     fallback_timeout_sec: float = 12.0
+    sources_registry_path: str = "sources_registry.json"
+    tg_channel_limit: int = 10
 
 
 class FunnelConfig(BaseModel):
-    default_inspect_limit: int = 8
+    default_inspect_limit: int = 10
     per_drive_concurrency: int = 2
     jitter_ms: tuple[int, int] = (300, 600)
+    # 每次检索是否都并行拉取 Tier 2 聚合源（PanSou 插件 + TG 频道），而不只在有效数不足时兜底。
+    aggregate: bool = False
+    # 验活配比：自建精选源（sidhub/cinemafan/wpzyz） : 聚合源（pansou:*），如 5:5。
+    source_mix: tuple[int, int] = (5, 5)
+    # 单次检索最多验活请求数：为保证凑够 --limit 条有效结果，会分批继续验活，超过此上限才停。
+    max_inspections: int = 60
 
 
 class SessionConfig(BaseModel):
     db_path: str = "~/.local/share/pan-cli/sessions.db"
     ttl_hours: int = 24
+
+
+class CfBypassConfig(BaseModel):
+    """Cloudflare clearance settings for a site slot (Spec 14).
+
+    `enabled` turns on browser-minted `cf_clearance` reuse; `clearance`/`user_agent`
+    keep a manual escape hatch for machines without Playwright.
+    """
+
+    enabled: bool = False
+    clearance: str = ""
+    user_agent: str = ""
+    browser: str = ""
+    headless: bool = False
+    timeout_sec: float = 90.0
 
 
 class SlotConfig(BaseModel):
@@ -48,6 +72,7 @@ class SlotConfig(BaseModel):
     domains: list[str] = Field(default_factory=list)
     max_detail_pages: int = 3
     max_redirect_resolves: int = 12
+    cf: CfBypassConfig = Field(default_factory=CfBypassConfig)
 
 
 class BaiduDriveConfig(BaseModel):
@@ -114,10 +139,10 @@ class AppConfig(BaseModel):
                 use_proxy=False,
                 domains=["https://sidhub.cc", "https://seedog.cc"],
                 max_detail_pages=3,
-                max_redirect_resolves=12,
+                max_redirect_resolves=8,
             ),
             "wpzyz": SlotConfig(
-                enabled=True,
+                enabled=False,
                 priority=85,
                 use_proxy=False,
                 domains=["https://www.wpzyz.top"],
@@ -143,11 +168,26 @@ class AppConfig(BaseModel):
     def resolved_db_path(self) -> Path:
         return Path(self.session.db_path).expanduser()
 
+    def resolved_sources_registry_path(self) -> Path:
+        candidate = Path(self.pansou.sources_registry_path).expanduser()
+        if candidate.is_absolute() or candidate.exists():
+            return candidate
+        if os.environ.get("PAN_CLI_RELEASE") == "1":
+            user_file = user_config_dir() / candidate.name
+            if user_file.exists():
+                return user_file
+        return candidate
+
     def get_quark_cookie(self) -> str:
         env_key = self.drives.quark.cookie_env
         if env_key == "QUARK_COOKIE" and self.secrets.quark_cookie:
             return self.secrets.quark_cookie
-        return os.environ.get(env_key, "")
+        if env_val := os.environ.get(env_key, ""):
+            return env_val
+        cookie_file = quark_cookie_path()
+        if cookie_file.is_file():
+            return cookie_file.read_text(encoding="utf-8").strip()
+        return ""
 
 
 def resolve_baidu_sandbox_path(
@@ -214,6 +254,23 @@ def user_config_dir() -> Path:
     else:
         base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     return base / "pan-cli"
+
+
+def quark_cookie_path() -> Path:
+    """Return persistent local file path for saved Quark Web Cookie."""
+    return user_config_dir() / "quark_cookie"
+
+
+def save_quark_cookie(cookie: str) -> Path:
+    """Persist Quark Web Cookie atomically with owner-only permissions."""
+    target = quark_cookie_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".tmp")
+    tmp.write_text(cookie.strip(), encoding="utf-8")
+    with suppress(OSError):
+        tmp.chmod(0o600)
+    tmp.replace(target)
+    return target
 
 
 def load_config(

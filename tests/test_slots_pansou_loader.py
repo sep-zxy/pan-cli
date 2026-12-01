@@ -275,6 +275,51 @@ async def test_yaml_slot_parses_list_and_detail_with_builtin_extractor(tmp_path:
     assert candidate.passcode == "b123"
     assert candidate.page_url == "https://movie.test/detail/1"
 
+    json_yaml = tmp_path / "json_slot.yaml"
+    json_yaml.write_text(
+        yaml.safe_dump(
+            {
+                "name": "json_yaml",
+                "enabled": True,
+                "domains": ["https://api.test"],
+                "search": {
+                    "url": "{domain}/search?q={keyword}",
+                    "mode": "json",
+                    "items_path": "data.items",
+                    "title_field": "name",
+                    "url_field": "link",
+                    "passcode_field": "pwd",
+                },
+                "detail": {"content_selector": "body"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def serve_json(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "items": [
+                        {
+                            "name": "测试电影 4K",
+                            "link": "https://pan.baidu.com/s/1j123",
+                            "pwd": "J123",
+                        }
+                    ]
+                }
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(serve_json)) as client:
+        json_results = await YamlSearchSlot(json_yaml, AppConfig(), client=client).search(
+            "测试电影"
+        )
+    assert [(item.source, item.share_url, item.passcode) for item in json_results] == [
+        ("json_yaml", "https://pan.baidu.com/s/1j123", "J123")
+    ]
+
 
 async def test_yaml_slot_supports_custom_link_regex(tmp_path: Path):
     definition = _write_plugin(

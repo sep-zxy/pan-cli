@@ -86,7 +86,14 @@ def test_deduplicate_merges_cross_site_sources_and_keeps_passcode():
         _quark("sidhub", "电影", "same", extra_tags=["合集"]),
         _quark("invalid", "电影", "ignored").model_copy(update={"share_url": "magnet:?xt=invalid"}),
     ]
-    [item] = deduplicate_and_score(candidates)
+    [item] = deduplicate_and_score(
+        [
+            *candidates,
+            _quark("unknown", "电影 TXT全文 小说", "spam_txt"),
+            _quark("unknown", "多人有声剧《电影》", "spam_audio"),
+        ],
+        query="电影",
+    )
     assert item.share_url == "https://pan.quark.cn/s/same"
     assert item.sources == ["sidhub", "pansou:quarktv"]
     assert item.passcode == "A123"
@@ -109,6 +116,26 @@ def test_consensus_scoring_rewards_multi_source_and_4k_penalizes_cam():
     assert same_site.sources == ["pansou:qiwei", "pansou:quarktv"]
     assert same_site.consensus_score == 59
     assert low.consensus_score == 17
+
+    ranked = deduplicate_and_score(
+        [
+            _quark("unknown", "片名 1080P", "plain_1080"),
+            _quark("unknown", "片名 1080P 原盘", "bdmv_1080"),
+            _quark("unknown", "片名 4K", "uhd_4k"),
+        ],
+        query="片名",
+    )
+    assert [r.share_id for r in ranked] == ["uhd_4k", "bdmv_1080", "plain_1080"]
+
+    typed = deduplicate_and_score(
+        [
+            _quark("unknown", "唐人街探案 网剧 第1季 全12集 4K", "tv_pack"),
+            _quark("unknown", "唐人街探案 电影版 4K", "movie_pack"),
+        ],
+        query="唐人街探案",
+        media_type="movie",
+    )
+    assert [r.share_id for r in typed] == ["movie_pack", "tv_pack"]
 
 
 def test_deduplicate_sorts_descending_by_score():

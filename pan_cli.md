@@ -26,11 +26,13 @@
      * 自建 Python 插槽：`sidhub`、`wpzyz`、`cinemafan`。
      * 用户热插拔目录 `plugins/yaml/` 与 `plugins/custom/` 下的启用插件。
    * **Tier 2 兜底源（按需触发）**：
-     * `pansou_fallback`：仅当 Tier 1 有效验活结果少于阈值（默认 3 条）或显式传入 `--fallback` 时触发，放开 PanSou 全量插件与 TG 频道源。
+     * `pansou_primary`：精选插件 + 注册表中有效数最高的 10 个 TG 频道（`pansou.tg_channel_limit`），TG 与插件同层聚合。
+* `pansou_fallback`：Tier 1 有效验活结果少于阈值（默认 3 条）、显式传 `--fallback`，或 `funnel.aggregate: true` 时与主搜并行执行，放开 PanSou 全量插件与 TG 频道源。
 3. **四级漏斗与验活层（Funnel & Inspector）**
+   * **聚合与配比**：`funnel.aggregate: true` 时自建精选源与 PanSou（精选插件 + Top 10 TG 频道）并行抓取，按 `funnel.source_mix`（默认 `[5, 5]`）分配验活名额；TG 频道数由 `pansou.tg_channel_limit` 控制。
    * **第 1 级（硬过滤）**：仅保留 `pan.baidu.com` 与 `pan.quark.cn` 链接，丢弃磁力与其他网盘。
    * **第 2 级（标准化去重与共识加权）**：抽取 `(drive_type, share_id)` 合并重复项，多站同时收录的链接获得共识加权分。
-   * **第 3 级（标题粗排与限量验活）**：用 `guessit` 叠加中文画质词典粗排，默认仅取 Top 8，按单网盘最大并发不超过 2、间隔 300~600ms 执行网盘只读验活。
+   * **第 3 级（标题粗排与批量验活）**：用 `guessit` 叠加中文画质词典粗排，按单网盘最大并发不超过 2、间隔 300~600ms 执行网盘只读验活；默认分批验活直到凑够 `--limit`（默认 10）条有效结果，全部未验活队列耗尽或达到 `funnel.max_inspections`（默认 60）次才停。只含目录的分享会自动下钻（最多两层、每个候选预算 4 次），把真实视频文件、总大小与清晰度写回候选；下钻后仍无视频且无体积的分享标记 `empty_share`。
    * **第 4 级（特征提取与风险标注）**：综合“资源站标题 + 网盘真实文件列表 + 体积”生成画质标签，并标记加密压缩包、广告空包或疑似混淆命名。
 4. **存储与爆米花适配层（Drive Adapters & Post-Save Hook）**
    * **百度网盘**：异步调用官方 `bdpan` CLI，操作范围严格约束在 `/apps/bdpan/` 沙箱内（网易爆米花挂载 `我的应用数据/bdpan/影视仓` 即可对齐）。
@@ -80,7 +82,7 @@ pan-cli/
 │       │   ├── loader.py           # 内置与 plugins/ 目录动态加载器
 │       │   ├── yaml_slot.py        # 声明式 YAML 插槽通用执行器
 │       │   ├── pansou.py           # PanSou Primary / Fallback 插槽
-│       │   ├── sidhub.py           # SeedHub 插槽（域名轮换+中转页解析）
+│       │   ├── sidhub.py           # SeedHub 插槽（域名轮换+中转页解析+Cloudflare 过盾）
 │       │   ├── wpzyz.py            # wpzyz.top 插槽
 │       │   └── cinemafan.py        # cinemafan.org 插槽
 │       └── drives/
@@ -123,14 +125,18 @@ network:
 
 pansou:
   base_url: ""                       # 本地运行。填入 URL 可连接独立部署。
-  primary_plugins: ["qiwei", "quarktv"]
+  # primary_plugins 省略时使用精选源注册表评分最高的 12 个插件
   fallback_min_valid: 3                # Tier 1 有效验活数低于此值自动触发兜底
   fallback_timeout_sec: 12.0
+  tg_channel_limit: 10                 # 主搜与兜底使用注册表中有效数最高的 10 个 TG 频道
 
 funnel:
-  default_inspect_limit: 8             # 单次默认验活数量上限
+  default_inspect_limit: 10            # 单次默认验活数量上限
   per_drive_concurrency: 2             # 单网盘最大并发验活数
   jitter_ms: [300, 600]                # 验活请求随机休眠区间
+  aggregate: true                      # 每次检索并行拉取聚合源（Tier 2），不再只在有效数不足时兜底
+  source_mix: [5, 5]                   # 验活配比：自建精选源 : 聚合源（pansou:*）
+  max_inspections: 60                  # 为凑够 --limit 自动续验，最多发起的验活请求数
 
 session:
   db_path: "~/.local/share/pan-cli/sessions.db"
@@ -143,7 +149,14 @@ slots:
     use_proxy: false
     domains: ["https://sidhub.cc", "https://seedog.cc"]
     max_detail_pages: 3
-    max_redirect_resolves: 12          # 限制中转页最大解析次数，防止请求风暴
+    max_redirect_resolves: 8           # 限制中转页最大解析次数，防止请求风暴
+    cf:                                # Cloudflare 过盾，见 §5.2.1
+      enabled: true
+      clearance: ""
+      user_agent: ""
+      browser: ""                      # 空=Playwright Chromium；chrome/msedge=本机渠道；或可执行文件路径
+      headless: false
+      timeout_sec: 90.0
   wpzyz:
     enabled: true
     priority: 85
@@ -238,11 +251,36 @@ class SearchSlot(ABC):
 
 | 插槽名 | 承载方式 | 抓取与解析策略 | 关键边界处理 |
 |---|---|---|---|
-| `sidhub` | Python 自建 | 搜索页 → 进入前 `max_detail_pages` 个匹配条目详情页 → 筛选百度/夸克中转链接 → 并发解析中转页拿真实网盘 URL 与提取码 | 1. 按 `domains` 顺序探测存活域名并在进程内缓存；2. 按链接标题画质优先排序，最多解析 `max_redirect_resolves` 条；3. 直接忽略磁力/迅雷/UC/阿里链接。 |
+| `sidhub` | Python 自建 | 搜索页 → 进入前 `max_detail_pages` 个匹配条目详情页 → 筛选百度/夸克中转链接 → 并发解析中转页拿真实网盘 URL 与提取码 | 1. 按 `domains` 顺序探测存活域名并在进程内缓存；2. 按链接标题画质优先排序，最多解析 `max_redirect_resolves` 条；3. 直接忽略磁力/迅雷/UC/阿里链接；4. 按 §5.2.1 复用 Cloudflare 放行 Cookie。 |
 | `wpzyz` | Python 自建 | 搜索列表页/搜索接口单步请求 → 提取百度与夸克分享链接及提取码 | 过滤广告置顶或站内明确标记失效的条目。 |
 | `cinemafan` | Python 自建 | 搜索页 → 进入匹配条目详情页 → 抽取 `Movie_Cloud` / `All_Cloud` 区块内的网盘链接与紧随其后的提取码 | 统一调用 `normalizer.extract_links_and_passcodes()` 处理同一段文本中的多组链接与提取码配对。 |
 | `pansou_primary` | 本地 PanSou 或可选 HTTP | `src=plugin` 只查配置的插件，默认 `qiwei`、`quarktv` | 保留来源插件名，记为 `pansou:qiwei` 与 `pansou:quarktv`。 |
 | `pansou_fallback` | 本地 PanSou 或可选 HTTP | 使用上游插件与 Telegram 频道，仅返回百度和夸克结果 | Tier 1 有效验活数低于阈值或显式传 `--fallback` 时触发。 |
+
+### 5.2.1 SeedHub 的 Cloudflare 过盾
+
+SeedHub 的三个入口域名对全部路径返回 `403` + `cf-mitigated: challenge`（Managed Challenge），
+`httpx`、`cloudscraper`、`curl_cffi` 都拿不到正文；只有真实浏览器完成校验后签发的 `cf_clearance`
+才能被 `httpx` 复用（Cookie 与签发时的 User-Agent、出口 IP 绑定）。
+
+开启 `slots.sidhub.cf.enabled: true` 后：
+
+1. 优先使用 `cf.clearance` 手动 Cookie，其次读本地缓存（用户配置目录 `sidhub_cf.json`，按域名保存 Cookie、UA 与过期时间），都没有时由 Playwright 打开浏览器通过校验并写入缓存。
+2. 浏览器与 `httpx` 使用同一份 UA；`use_proxy: true` 时浏览器也走同一代理，避免出口 IP 不一致导致 Cookie 失效。
+3. 请求被再次挑战时，丢弃缓存、重新获取一次并对同一域名重试；手动 Cookie 失效会直接提示更新，不再启动浏览器。
+4. SeedHub 对同一 IP 的突发并发返回 `429`，因此所有站点请求串行排队、相邻间隔 0.8 秒；默认只解析 4 条中转链接，一次检索约 6 秒。
+
+依赖与兜底：
+
+```powershell
+uv sync --extra cf                                  # 安装可选依赖 playwright
+uv run playwright install chromium                  # 下载 Playwright 管理的 Chromium（约 130MB）
+```
+
+已有本机 Chrome/Edge 时无需下载浏览器，设置 `cf.browser: "chrome"`（或 `"msedge"`，也可填可执行文件绝对路径）。
+无头模式会被 Cloudflare 判定为机器人，保持 `cf.headless: false`；无法装 Playwright 的环境可把浏览器
+DevTools 里的 `cf_clearance` 与对应 UA 填进 `cf.clearance` / `cf.user_agent`。Cookie 属敏感凭据，
+不得写入日志、测试夹具或提交仓库。
 
 ### 5.3 声明式 YAML 插槽规范（`plugins/yaml/*.yaml`）
 
@@ -298,7 +336,7 @@ detail:
 * `sessions(session_id PK, query, drive_filter, created_at, fallback_triggered, slot_stats_json)`
 * `candidates(session_id, short_id, rank_score, drive_type, share_id, share_url, passcode, sources_json, source_title, status, inspection_json)`
   * `status` 取值：`pending`（待验活队列）、`valid`（验活有效）、`invalid`（已失效/空包）。
-  * 当 Agent 调用 `pan-cli search --more <session_id> --limit 8` 时，直接从未验活的 `pending` 记录中按 `rank_score` 倒序取下一批执行验活，无需重新抓取资源站。
+  * 当 Agent 调用 `pan-cli search --more <session_id> --limit 10` 时，直接从未验活的 `pending` 记录中按 `rank_score` 倒序取下一批执行验活，无需重新抓取资源站。
 
 ---
 
@@ -380,8 +418,8 @@ class DriveAdapter(ABC):
 
 | 命令 | 关键参数 | 说明 |
 |---|---|---|
-| `pan-cli search <keyword>` | `--drive [all\|baidu\|quark]`、`--limit 8`、`--fallback`、`--slots sidhub,wpzyz`、`--json` | 并发检索精选源、走四级漏斗验活并创建会话缓存。 |
-| `pan-cli search --more <session_id>` | `--limit 8`、`--json` | 对现有会话剩余未验活队列继续验活下一批。 |
+| `pan-cli search <keyword>` | `--drive [all\|baidu\|quark]`、`--limit 10`、`--fallback`、`--slots sidhub,wpzyz`、`--json` | 并发检索精选源、走四级漏斗验活并创建会话缓存。 |
+| `pan-cli search --more <session_id>` | `--limit 10`、`--json` | 对现有会话剩余未验活队列继续验活下一批。 |
 | `pan-cli inspect <candidate_id>` | `--session <session_id>`（默认取最近会话）、`--dir "<sub_dir>"`、`--json` | 钻取指定候选资源的子目录，确认剧集集数或外挂字幕。 |
 | `pan-cli save <candidate_id>` | `--dest "<path>"`、`--fsids "id1,id2"`、`--clean`、`--rename "<name>"`、`--dry-run`、`--json` | 执行云端秒转存与爆米花后处理。 |
 | `pan-cli ls` | `--drive [baidu\|quark]`、`--path "<path>"`、`--json` | 列出网盘指定目录，供 Agent 查重和确认目录规范。 |

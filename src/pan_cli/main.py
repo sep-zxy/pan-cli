@@ -8,15 +8,17 @@ import sys
 import time
 from collections.abc import Awaitable, Callable
 from importlib.metadata import version
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 import typer
 
-from pan_cli import commands
+from pan_cli import commands, sources
 from pan_cli.config import AppConfig, load_config
 from pan_cli.drives.baidu_bdpan import BaiduDriveAdapter
+from pan_cli.drives.quark_web import QuarkDriveAdapter
 from pan_cli.errors import ErrorCode, PanCliError
-from pan_cli.models import CliEnvelope, DriveFilter, EnvelopeMeta, ErrorDetail
+from pan_cli.models import CliEnvelope, DriveFilter, EnvelopeMeta, ErrorDetail, MediaTypeFilter
 
 logging.basicConfig(
     level=logging.INFO,
@@ -116,8 +118,16 @@ def execute_json_command(
 def search_cmd(
     keyword: str | None = typer.Argument(None, help="影视搜索关键词（与 --more 二选一）"),
     more: str | None = typer.Option(None, "--more", help="继续验活指定会话的待检队列"),
+    alias: list[str] | None = typer.Option(
+        None, "--alias", help="关联别名/衍生片名（可重复传入并聚合去重）"
+    ),
+    media_type: MediaTypeFilter = typer.Option(
+        "all", "--type", help="作品类型: all|movie|series|anime|variety"
+    ),
     drive: DriveFilter = typer.Option("all", "--drive", help="目标网盘过滤: all|baidu|quark"),
-    limit: int = typer.Option(8, "--limit", min=1, max=30, help="单次验活数量上限"),
+    limit: int = typer.Option(
+        10, "--limit", min=1, max=30, help="单次返回的有效结果数（不足时自动继续验活）"
+    ),
     fallback: bool = typer.Option(False, "--fallback", help="强制触发 PanSou 全量兜底"),
     slots: str | None = typer.Option(None, "--slots", help="逗号分隔的指定插槽名"),
     json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封"),
@@ -133,6 +143,8 @@ def search_cmd(
             cfg,
             keyword=keyword,
             more_session_id=more,
+            aliases=alias,
+            media_type=media_type,
             drive=drive,
             limit=limit,
             fallback=fallback,
@@ -226,21 +238,198 @@ def doctor_cmd(
 
 @app.command("auth")
 def auth_cmd(
-    drive: str = typer.Argument(..., help="待授权网盘，目前支持 baidu。"),
-    confirmed: bool = typer.Option(False, "--confirmed", help="当前授权已获得用户明确同意。"),
+    drive: str = typer.Argument(..., help="待授权网盘，支持 baidu 或 quark。"),
+    confirmed: bool = typer.Option(False, "--confirmed", help="百度授权已获得用户明确同意。"),
+    token: str | None = typer.Option(None, "--token", help="夸克扫码登录返回的 token。"),
+    request_id: str | None = typer.Option(None, "--request-id", help="夸克扫码登录 request_id。"),
+    wait: bool = typer.Option(False, "--wait", help="等待手机夸克扫码确认并自动持久化保存。"),
     json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封。"),
     config: str | None = typer.Option(None, "--config", help="配置文件路径"),
 ) -> None:
-    """检查或继续百度网盘的官方授权。"""
+    """检查或完成百度官方授权与夸克扫码持久化登录。"""
     del json_output
 
     async def authorize(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
-        if drive != "baidu" or not cfg.drives.baidu.enabled:
-            raise PanCliError(ErrorCode.INVALID_ARGUMENT, "请选择已启用的 baidu 网盘。")
-        result = await BaiduDriveAdapter(cfg.drives.baidu).authorize(confirmed=confirmed)
-        return result, EnvelopeMeta()
+        if drive == "baidu":
+            if not cfg.drives.baidu.enabled:
+                raise PanCliError(ErrorCode.INVALID_ARGUMENT, "百度网盘已在配置中禁用。")
+            result = await BaiduDriveAdapter(cfg.drives.baidu).authorize(confirmed=confirmed)
+            return result, EnvelopeMeta()
+        if drive == "quark":
+            if not cfg.drives.quark.enabled:
+                raise PanCliError(ErrorCode.INVALID_ARGUMENT, "夸克网盘已在配置中禁用。")
+            result = await QuarkDriveAdapter(cfg.drives.quark, cfg.get_quark_cookie()).authorize(
+                token=token,
+                request_id=request_id,
+                wait=wait,
+            )
+            return result, EnvelopeMeta()
+        raise PanCliError(ErrorCode.INVALID_ARGUMENT, "请选择受支持的网盘: baidu 或 quark。")
 
     execute_json_command("auth", config, authorize)
+
+
+sources_app = typer.Typer(
+    name="sources",
+    help="管理精选源清单 JSON、同步上游 PanSou 源及快速去重扩展。",
+    no_args_is_help=True,
+)
+app.add_typer(sources_app, name="sources")
+
+
+@sources_app.command("list")
+def sources_list_cmd(
+    json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封。"),
+    config: str | None = typer.Option(None, "--config", help="配置文件路径"),
+) -> None:
+    """查看当前维护的高质量源注册表摘要与明细。"""
+    del json_output
+
+    async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
+        reg_path = cfg.resolved_sources_registry_path()
+        registry = sources.load_registry(reg_path)
+        return {
+            "registry_path": str(reg_path),
+            "stale": sources.is_registry_stale(registry),
+            "last_synced_at": registry.last_synced_at,
+            "upstream_commit": registry.upstream_commit,
+            "enabled_primary_plugins": registry.enabled_primary_plugins(),
+            "enabled_channels": registry.enabled_channels(),
+            "plugins": [p.model_dump() for p in registry.plugins],
+            "channels": [c.model_dump() for c in registry.channels],
+            "custom_sites": [s.model_dump() for s in registry.custom_sites],
+        }, EnvelopeMeta()
+
+    execute_json_command("sources list", config, _run)
+
+
+@sources_app.command("sync")
+def sources_sync_cmd(
+    if_stale: bool = typer.Option(False, "--if-stale", help="仅在超过同步 TTL 时执行更新。"),
+    force: bool = typer.Option(False, "--force", help="强制重新探测已有源质量。"),
+    max_probes: int = typer.Option(
+        25, "--max-probes", min=0, help="单次最多探测源数量（0=不限）。"
+    ),
+    probe_keywords: str | None = typer.Option(
+        None, "--probe-keywords", help="逗号分隔的探测片名关键词"
+    ),
+    upstream_dir: str | None = typer.Option(None, "--upstream-dir", help="本地 PanSou 源码目录"),
+    json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封。"),
+    config: str | None = typer.Option(None, "--config", help="配置文件路径"),
+) -> None:
+    """从上游同步最新网站插件与 TG 频道并筛选高质量源写入 JSON。"""
+    del json_output
+    keywords = (
+        [k.strip() for k in probe_keywords.split(",") if k.strip()] if probe_keywords else None
+    )
+
+    async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
+        result = await sources.sync_sources(
+            cfg,
+            registry_path=cfg.resolved_sources_registry_path(),
+            probe_keywords=keywords,
+            if_stale=if_stale,
+            force_reprobe=force,
+            max_probes=max_probes,
+            upstream_dir=Path(upstream_dir) if upstream_dir else None,
+        )
+        return result, EnvelopeMeta()
+
+    execute_json_command("sources sync", config, _run)
+
+
+@sources_app.command("add")
+def sources_add_cmd(
+    kind: Literal["plugin", "channel", "site"] = typer.Option(
+        ..., "--kind", help="源类型: plugin|channel|site"
+    ),
+    name: str = typer.Option(..., "--name", help="源名称或站点标识"),
+    domain: str | None = typer.Option(None, "--domain", help="站点根域名（site 类型必填）"),
+    search_url: str | None = typer.Option(
+        None, "--search-url", help="搜索 URL 模板（含 {domain} 与 {keyword}）"
+    ),
+    mode: Literal["html", "json"] = typer.Option("html", "--mode", help="站点解析模式"),
+    item_selector: str | None = typer.Option(None, "--item-selector", help="HTML 列表选择器"),
+    title_selector: str | None = typer.Option(None, "--title-selector", help="HTML 标题选择器"),
+    detail_url_selector: str | None = typer.Option(
+        None, "--detail-url-selector", help="HTML 详情链接选择器"
+    ),
+    content_selector: str | None = typer.Option(
+        None, "--content-selector", help="HTML 详情正文选择器"
+    ),
+    items_path: str | None = typer.Option(None, "--items-path", help="JSON 结果列表路径"),
+    title_field: str | None = typer.Option(None, "--title-field", help="JSON 标题字段名"),
+    url_field: str | None = typer.Option(None, "--url-field", help="JSON 链接字段名"),
+    passcode_field: str | None = typer.Option(None, "--passcode-field", help="JSON 提取码字段名"),
+    no_probe: bool = typer.Option(False, "--no-probe", help="跳过连通与网盘链接实测探针"),
+    json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封。"),
+    config: str | None = typer.Option(None, "--config", help="配置文件路径"),
+) -> None:
+    """快速去重并新增插件、TG 频道或站点插槽到精选 JSON。"""
+    del json_output
+
+    async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
+        result = await sources.add_source(
+            cfg,
+            kind=kind,
+            name=name,
+            registry_path=cfg.resolved_sources_registry_path(),
+            domain=domain,
+            search_url=search_url,
+            mode=mode,
+            item_selector=item_selector,
+            title_selector=title_selector,
+            detail_url_selector=detail_url_selector,
+            content_selector=content_selector,
+            items_path=items_path,
+            title_field=title_field,
+            url_field=url_field,
+            passcode_field=passcode_field,
+            probe=not no_probe,
+        )
+        return result, EnvelopeMeta()
+
+    execute_json_command("sources add", config, _run)
+
+
+@sources_app.command("enable")
+def sources_enable_cmd(
+    name: str = typer.Argument(..., help="要启用的源名称"),
+    json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封。"),
+    config: str | None = typer.Option(None, "--config", help="配置文件路径"),
+) -> None:
+    """启用精选源清单中的指定源。"""
+    del json_output
+
+    async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
+        return (
+            sources.set_source_enabled(
+                name, enabled=True, registry_path=cfg.resolved_sources_registry_path()
+            ),
+            EnvelopeMeta(),
+        )
+
+    execute_json_command("sources enable", config, _run)
+
+
+@sources_app.command("disable")
+def sources_disable_cmd(
+    name: str = typer.Argument(..., help="要停用的源名称"),
+    json_output: bool = typer.Option(True, "--json/--no-json", help="输出严格 JSON 信封。"),
+    config: str | None = typer.Option(None, "--config", help="配置文件路径"),
+) -> None:
+    """停用精选源清单中的指定源。"""
+    del json_output
+
+    async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
+        return (
+            sources.set_source_enabled(
+                name, enabled=False, registry_path=cfg.resolved_sources_registry_path()
+            ),
+            EnvelopeMeta(),
+        )
+
+    execute_json_command("sources disable", config, _run)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import re
 from pathlib import Path
+from typing import Any, Literal
 from urllib.parse import quote, urljoin
 
 import httpx
@@ -24,10 +25,28 @@ _SELECTOR_SUFFIX = re.compile(r"::(?:text|attr\(\s*([\w:-]+)\s*\))$")
 class _SearchConfig(BaseModel):
     url: str
     method: str = "GET"
-    item_selector: str
-    title_selector: str
-    detail_url_selector: str
+    mode: Literal["html", "json"] = "html"
+    item_selector: str = ""
+    title_selector: str = ""
+    detail_url_selector: str = ""
     max_details: int = Field(default=3, ge=0)
+    items_path: str = "data"
+    title_field: str = "title"
+    url_field: str = "url"
+    passcode_field: str | None = None
+
+
+def _extract_json_path(payload: Any, path: str) -> Any:
+    current = payload
+    for segment in [p for p in path.split(".") if p]:
+        if isinstance(current, dict):
+            current = current.get(segment)
+        elif isinstance(current, list) and segment.isdigit():
+            idx = int(segment)
+            current = current[idx] if 0 <= idx < len(current) else None
+        else:
+            return None
+    return current
 
 
 class _DetailConfig(BaseModel):
@@ -98,7 +117,7 @@ class YamlSearchSlot(SearchSlot):
         self, client: httpx.AsyncClient, keyword: str, limit: int
     ) -> list[RawCandidate]:
         settings = self._definition.search
-        if not settings.max_details:
+        if settings.mode == "html" and not settings.max_details:
             return []
 
         for domain in self._definition.domains or [""]:
@@ -112,6 +131,9 @@ class YamlSearchSlot(SearchSlot):
                 break
         else:
             raise last_error
+
+        if settings.mode == "json":
+            return self._parse_json_results(response, keyword, limit)
 
         soup = BeautifulSoup(response.text, "html.parser")
         pages: dict[str, str] = {}
@@ -136,6 +158,49 @@ class YamlSearchSlot(SearchSlot):
                 raise result
             candidates.extend(result)
         return candidates[:limit]
+
+    def _parse_json_results(
+        self, response: httpx.Response, keyword: str, limit: int
+    ) -> list[RawCandidate]:
+        settings = self._definition.search
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise PanCliError(ErrorCode.SLOT_ERROR, f"{self.name} 未返回有效 JSON。") from exc
+        items = _extract_json_path(payload, settings.items_path)
+        if not isinstance(items, list):
+            return []
+        results: list[RawCandidate] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            raw_url = item.get(settings.url_field)
+            if not isinstance(raw_url, str) or not raw_url.strip():
+                continue
+            raw_pwd = item.get(settings.passcode_field) if settings.passcode_field else None
+            try:
+                drive, _, canonical, passcode = normalize_share_url(
+                    raw_url, raw_pwd if isinstance(raw_pwd, str) else None
+                )
+            except ValueError:
+                continue
+            title_val = item.get(settings.title_field)
+            title = (
+                title_val.strip() if isinstance(title_val, str) and title_val.strip() else keyword
+            )
+            results.append(
+                RawCandidate(
+                    source=self.name,
+                    source_title=title,
+                    share_url=canonical,
+                    passcode=passcode,
+                    drive_type=drive,
+                    page_url=str(response.url),
+                )
+            )
+            if len(results) >= limit:
+                break
+        return results
 
     async def _read_detail(
         self, client: httpx.AsyncClient, url: str, title: str

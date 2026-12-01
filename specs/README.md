@@ -42,6 +42,7 @@ Phase 0 (已完成)
 | Wave 3 后续 | [11-pansou-local.md](11-pansou-local.md) | 本地 PanSou 构建与插槽接入 | `tests/test_slots_pansou_loader.py` | 复用 Spec 06 的 7 个 |
 | Wave 3 后续 | [12-bdpan-local.md](12-bdpan-local.md) | 项目内定位官方 bdpan | `tests/test_baidu_adapter.py` | 复用 Spec 02 的 7 个 |
 | Wave 3 后续 | [13-portable-release.md](13-portable-release.md) | 跨平台制品、百度按需获取与授权、发布门禁 | `tests/test_baidu_adapter.py`、`tests/test_cli.py` | 复用 Spec 02、09 各 7 个，制品另行冒烟 |
+| Wave 4 | [14-sidhub-cf-bypass.md](14-sidhub-cf-bypass.md) | SeedHub 插槽 Cloudflare 过盾与配置扩展 | `tests/test_slots_sidhub_cf.py` | 5 个 |
 
 ## 给执行 Agent 的统一指令模板
 

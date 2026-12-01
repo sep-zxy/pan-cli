@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 from contextlib import asynccontextmanager, suppress
@@ -18,6 +19,7 @@ from pan_cli.errors import ErrorCode, PanCliError
 from pan_cli.runtime import runtime_cache_dir
 from pan_cli.slots.base import RawCandidate, SearchSlot
 from pan_cli.slots.loader import build_slot_http_client
+from pan_cli.sources import load_registry
 
 
 def _bundled_binary() -> Path:
@@ -44,21 +46,22 @@ class _PanSouSlot(SearchSlot):
             "base_url" not in settings.model_fields_set or not settings.base_url.strip()
         )
 
-    async def _local_request(self, request: dict, timeout: float) -> dict:
+    async def _local_request(
+        self, request: dict, timeout: float, *, cache_dir: Path | None = None
+    ) -> dict:
         binary = _bundled_binary()
         env = {
             name: os.environ[name]
             for name in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR")
             if name in os.environ
         }
-        env["CACHE_ENABLED"] = "false"
         env["PLUGIN_BACKFILL_ENABLED"] = "false"
         env["TG_BACKFILL_ENABLED"] = "false"
         if self.use_proxy and self.config.network.proxy_url:
             env["PROXY"] = self.config.network.proxy_url
         process = None
         try:
-            workdir = runtime_cache_dir() / "pansou"
+            workdir = cache_dir if cache_dir is not None else runtime_cache_dir() / "pansou"
             workdir.mkdir(mode=0o700, parents=True, exist_ok=True)
             env["CACHE_PATH"] = str(workdir / "cache")
             async with asyncio.timeout(timeout):
@@ -107,18 +110,44 @@ class _PanSouSlot(SearchSlot):
             async with build_slot_http_client(self.config, use_proxy=self.use_proxy) as client:
                 yield client
 
+    def _resolved_primary_plugins(self) -> list[str]:
+        if "primary_plugins" not in self.config.pansou.model_fields_set:
+            registry_path = self.config.resolved_sources_registry_path()
+            if registry_path.is_file():
+                plugins = load_registry(registry_path).enabled_primary_plugins()
+                if plugins:
+                    return plugins
+        return list(self.config.pansou.primary_plugins)
+
+    def _resolved_fallback_channels(self) -> list[str] | None:
+        registry_path = self.config.resolved_sources_registry_path()
+        if registry_path.is_file():
+            channels = load_registry(registry_path).enabled_channels(
+                self.config.pansou.tg_channel_limit
+            )
+            if channels:
+                return channels
+        return None
+
     async def search(self, keyword: str, limit: int = 20) -> list[RawCandidate]:
         if limit <= 0:
             return []
-        body = {"kw": keyword, "cloud_types": ["baidu", "quark"]}
+        body: dict = {"kw": keyword, "cloud_types": ["baidu", "quark"]}
         timeout = self.config.network.default_timeout_sec
         if self.tier == "primary":
-            if not self.config.pansou.primary_plugins:
+            plugins = self._resolved_primary_plugins()
+            if not plugins:
                 raise PanCliError(ErrorCode.CONFIG_ERROR, "PanSou 主搜必须至少配置一个插件。")
-            body["src"] = "plugin"
-            body["plugins"] = self.config.pansou.primary_plugins
+            # 有精选 TG 频道时用 src=all 让频道和插件一起进主搜层，不再等到兜底才查 TG。
+            channels = self._resolved_fallback_channels()
+            body["src"] = "all" if channels else "plugin"
+            body["plugins"] = plugins
+            if channels:
+                body["channels"] = channels
         else:
             timeout = self.config.pansou.fallback_timeout_sec
+            if channels := self._resolved_fallback_channels():
+                body["channels"] = channels
         if self._uses_local_backend():
             payload = await self._local_request(
                 {"src": "all", **body, "operation": "search"}, timeout
@@ -159,6 +188,7 @@ class _PanSouSlot(SearchSlot):
         if not isinstance(merged, dict):
             raise PanCliError(ErrorCode.SLOT_ERROR, "PanSou 网盘结果结构无效。")
 
+        needle = re.sub(r"[\W_]", "", keyword.casefold())
         results = []
         for drive in ("baidu", "quark"):
             entries = merged.get(drive) or []
@@ -180,12 +210,13 @@ class _PanSouSlot(SearchSlot):
                 source = str(entry.get("source") or "unknown").strip().removeprefix("plugin:")
                 prefix = "pansou:tg" if source.startswith("tg:") else f"pansou:{source}"
                 note = entry.get("note") or entry.get("title")
+                title = note.strip() if isinstance(note, str) and note.strip() else keyword
+                if needle and needle not in re.sub(r"[\W_]", "", title.casefold()):
+                    continue
                 results.append(
                     RawCandidate(
                         source=prefix,
-                        source_title=note.strip()
-                        if isinstance(note, str) and note.strip()
-                        else keyword,
+                        source_title=title,
                         share_url=url,
                         passcode=passcode,
                         drive_type=actual_drive,

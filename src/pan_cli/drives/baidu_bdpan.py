@@ -40,7 +40,8 @@ _VIDEO_EXTENSIONS = {
 _ERROR_RULES = (
     (
         ErrorCode.BDPAN_NOT_AUTHENTICATED,
-        r"not logged in|not authenticated|unauthorized|\blogin\b|token expired|未登录|请登录",
+        r"not logged in|not authenticated|unauthorized|\blogin\b|token expired|"
+        r"confirmation_required|authorization_required|--auth-confirmed|百度网盘授权|未登录|请登录",
         (31045, 401),
         "百度网盘未登录或令牌已过期。",
     ),
@@ -64,8 +65,9 @@ _ERROR_RULES = (
     ),
     (
         ErrorCode.SHARE_EXPIRED,
-        r"expired|not found|deleted|invalid share|分享.{0,8}(失效|过期|取消|不存在)",
-        (-12, -9),
+        r"expired|not found|deleted|invalid share|share link status is abnormal|"
+        r"分享.{0,8}(失效|过期|取消|不存在)",
+        (-12, -9, 13001),
         "百度网盘分享已失效或不存在。",
     ),
 )
@@ -76,7 +78,12 @@ def _command_error(diagnostic: str) -> PanCliError:
         if re.search(pattern, diagnostic, re.IGNORECASE) or any(
             re.search(rf"(?<![\w-]){value}(?![\w-])", diagnostic) for value in values
         ):
-            return PanCliError(code, message, retryable=code == ErrorCode.RATE_LIMITED)
+            hint = (
+                "请运行 pan-cli auth baidu --confirmed 启动百度官方授权。"
+                if code == ErrorCode.BDPAN_NOT_AUTHENTICATED
+                else None
+            )
+            return PanCliError(code, message, retryable=code == ErrorCode.RATE_LIMITED, hint=hint)
     return PanCliError(ErrorCode.TRANSFER_FAILED, "bdpan 操作失败，请检查网盘状态和命令参数。")
 
 

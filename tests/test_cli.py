@@ -208,9 +208,22 @@ def test_cli_doctor_aggregates_pansou_drives_and_slots(tmp_config: AppConfig, mo
                 "auth_url": "https://pan.baidu.com/union/oauth/authorize?state=example",
             }
 
+    class QuarkAuthDrive:
+        def __init__(self, config, cookie):
+            pass
+
+        async def authorize(self, **kwargs):
+            return {
+                "status": "authorization_required",
+                "token": "qr_tok",
+                "qr_url": "https://su.quark.cn/4_eMHBJ?token=qr_tok",
+            }
+
     monkeypatch.setattr(main, "BaiduDriveAdapter", AuthDrive)
+    monkeypatch.setattr(main, "QuarkDriveAdapter", QuarkAuthDrive)
     assert _invoke("auth", "baidu")["data"] == {"status": "confirmation_required"}
     authorization = _invoke("auth", "baidu", "--confirmed")["data"]
     assert authorization["status"] == "authorization_required"
     assert authorization["auth_url"].startswith("https://pan.baidu.com/")
-    assert _invoke("auth", "quark", ok=False)["error"]["code"] == "INVALID_ARGUMENT"
+    assert _invoke("auth", "quark")["data"]["status"] == "authorization_required"
+    assert _invoke("auth", "other", ok=False)["error"]["code"] == "INVALID_ARGUMENT"
