@@ -326,7 +326,7 @@ def sources_sync_cmd(
     async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
         result = await sources.sync_sources(
             cfg,
-            registry_path=cfg.resolved_sources_registry_path(),
+            registry_path=cfg.resolved_sources_registry_path(for_write=True),
             probe_keywords=keywords,
             if_stale=if_stale,
             force_reprobe=force,
@@ -373,7 +373,7 @@ def sources_add_cmd(
             cfg,
             kind=kind,
             name=name,
-            registry_path=cfg.resolved_sources_registry_path(),
+            registry_path=cfg.resolved_sources_registry_path(for_write=True),
             domain=domain,
             search_url=search_url,
             mode=mode,
@@ -404,7 +404,7 @@ def sources_enable_cmd(
     async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
         return (
             sources.set_source_enabled(
-                name, enabled=True, registry_path=cfg.resolved_sources_registry_path()
+                name, enabled=True, registry_path=cfg.resolved_sources_registry_path(for_write=True)
             ),
             EnvelopeMeta(),
         )
@@ -424,7 +424,9 @@ def sources_disable_cmd(
     async def _run(cfg: AppConfig) -> tuple[dict, EnvelopeMeta]:
         return (
             sources.set_source_enabled(
-                name, enabled=False, registry_path=cfg.resolved_sources_registry_path()
+                name,
+                enabled=False,
+                registry_path=cfg.resolved_sources_registry_path(for_write=True),
             ),
             EnvelopeMeta(),
         )

@@ -71,6 +71,10 @@ slots:
             (Get-Item -LiteralPath $bdpan[0].FullName).LastWriteTimeUtc -ne $bdpanTime) {
             throw 'Cached PanSou or bdpan failed without download access.'
         }
+        $sources = & $movedBinary sources list --json | ConvertFrom-Json
+        if (-not $sources.ok -or @($sources.data.enabled_primary_plugins).Count -lt 3) {
+            throw "Bundled sources registry check failed: $($sources | ConvertTo-Json -Depth 6 -Compress)"
+        }
         Write-Output "Single-file smoke passed ($version)."
     } finally {
         Pop-Location

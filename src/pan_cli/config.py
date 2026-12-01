@@ -124,6 +124,11 @@ class EnvSecrets(BaseSettings):
     pansou_api_key: str = Field(default="", alias="PANSOU_API_KEY")
 
 
+def bundled_sources_registry_path() -> Path:
+    """Return path to the package-bundled curated sources registry."""
+    return Path(__file__).resolve().parent / "sources_registry.json"
+
+
 class AppConfig(BaseModel):
     """Complete runtime configuration for pan-cli."""
 
@@ -168,7 +173,7 @@ class AppConfig(BaseModel):
     def resolved_db_path(self) -> Path:
         return Path(self.session.db_path).expanduser()
 
-    def resolved_sources_registry_path(self) -> Path:
+    def resolved_sources_registry_path(self, *, for_write: bool = False) -> Path:
         candidate = Path(self.pansou.sources_registry_path).expanduser()
         if candidate.is_absolute() or candidate.exists():
             return candidate
@@ -176,6 +181,16 @@ class AppConfig(BaseModel):
             user_file = user_config_dir() / candidate.name
             if user_file.exists():
                 return user_file
+            if for_write:
+                bundled = bundled_sources_registry_path()
+                if bundled.is_file():
+                    user_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    user_file.write_bytes(bundled.read_bytes())
+                return user_file
+        if not for_write:
+            bundled = bundled_sources_registry_path()
+            if bundled.is_file():
+                return bundled
         return candidate
 
     def get_quark_cookie(self) -> str:
