@@ -5,12 +5,11 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
   executeConfirmedSave,
+  getResearchArtifact,
   previewSave,
-  searchPan,
   stopPanWorker,
   warmPanWorker,
   type LibraryCategory,
-  type PanSearchInput,
   type PanSearchResult,
   type RecommendedPick,
   type SavePreview,
@@ -21,16 +20,26 @@ type Polling = Parameters<typeof createPolling>[0];
 const expectedTools = [
   "pan_inspect",
   "pan_ls",
-  "pan_recommend_card",
+  "pan_research",
   "pan_save_preview",
-  "pan_search",
   "vps_status",
 ];
 const serviceOffline = "服务暂时不可用，请稍后再试。";
 const healthPrompt = "/skill:vps-health 请巡检当前 VPS 并给出简报。";
+const compactPercentThreshold = 65;
+const compactTokenThreshold = 130_000;
+const compactInstructions = [
+  "请高保真压缩对话历史，务必完整保留以下信息：",
+  "1) 用户的长期偏好（网盘偏好、画质偏好、影视库分类习惯）；",
+  "2) 最近几次检索过的作品名称、纠偏后的真实片名、对应的 session_id、关键候选编号 cN 与核心规格结论；",
+  "3) 尚未完成或用户刚提出的追问、待转存目标与上下文指代关系。",
+  "丢弃中间过程里的冗长调试描述与无关寒暄。",
+].join("\n");
+
 const commands = {
   help: "查看操作说明",
   search: "搜索百度和夸克网盘，命令后加片名",
+  compact: "整理压缩当前对话记忆",
   health: "查看 VPS 和 Pool 健康状态",
   status: "查看助手是否在线",
   stop: "停止当前请求",
@@ -49,110 +58,23 @@ const methods = new Set([
   "editMessageReplyMarkup",
 ]);
 const helpText = [
-  "可以直接用自然语言找片或转存：",
-  "• 找片：「想看沙丘2」「搜一下周处除三害」「电影《流浪地球2》」",
-  "• 转存：出结果后直接点卡片按钮，或发「存第一个」「把推荐的第一个存到电影」「存 c3」",
+  "可以直接用自然语言连续对话：",
+  "• 找片：「想看关于我转生变成史莱姆这档事 苍海之泪」「把转身改成转生搜一下」",
+  "• 转存：出结果后点推荐卡片按钮，或发「存第一个」「把推荐的第一个存到动漫」「存 c3」",
   "",
   "快捷命令：",
-  "/search 片名 · 检索百度和夸克网盘",
+  "/search 片名 · 搜索百度和夸克网盘",
+  "/compact · 整理压缩对话记忆",
   "/health · 查看 VPS 和 Pool 健康状态",
   "/status · 查看助手是否在线",
   "/stop · 停止当前请求",
 ].join("\n");
 
 type SearchResult = PanSearchResult;
-type MediaType = NonNullable<PanSearchInput["type"]>;
 const startLimitMs = 15_000;
-const agentLimitMs = 180_000;
+const agentLimitMs = 210_000;
 const stopGraceMs = 8_000;
 const agentTurnLimit = 7;
-
-function searchKeyword(value: string): string | undefined {
-  const title = value
-    .trim()
-    .replace(/[。！!？?]+$/u, "")
-    .trim()
-    .replace(/^《([^》]+)》$/u, "$1")
-    .trim();
-  return title && title.length <= 100 && !title.startsWith("-") && !/[\p{Cc}\p{Cf}]/u.test(title)
-    ? title
-    : undefined;
-}
-
-function parseMediaTypeHint(raw: string): { type: MediaType; rest: string } {
-  const match = /^(电影|电视剧|剧集|美剧|韩剧|日剧|国产剧|动漫|动画|番剧|综艺)\s*(.+)$/u.exec(raw);
-  if (!match) return { type: "all", rest: raw };
-  const label = match[1];
-  const rest = match[2].trim();
-  if (label === "电影") return { type: "movie", rest };
-  if (["电视剧", "剧集", "美剧", "韩剧", "日剧", "国产剧"].includes(label)) {
-    return { type: "series", rest };
-  }
-  if (["动漫", "动画", "番剧"].includes(label)) return { type: "anime", rest };
-  if (label === "综艺") return { type: "variety", rest };
-  return { type: "all", rest: raw };
-}
-
-function extractFastSearch(input: string): PanSearchInput | undefined {
-  const trimmed = input.trim();
-  if (!trimmed || trimmed.startsWith("/")) return undefined;
-  // Never hijack follow-up save/inspect/pagination or ops questions as a fresh search.
-  if (
-    /(?:转存|保存|存一下|存到|入库|看第|查第|继续找|下一批|换一批|怎么|如何|为什么|介绍|评分|演员|什么时候|服务器|防火墙|端口|日志|配置|磁盘|内存|进程|\bVPS\b|\bPool\b|\bsess_[a-f0-9]{8}\b|(?<![a-z0-9])c[1-9]\d{0,4}(?![a-z0-9]))/iu.test(
-      trimmed,
-    )
-  ) {
-    return undefined;
-  }
-
-  let drive: "all" | "baidu" | "quark" = "all";
-  let body = "";
-
-  const verbMatch =
-    /^(?:(?:请(?:你)?|能不能|可不可以|麻烦|帮我|给我)\s*)*(?:在\s*(夸克|百度)(?:网盘)?(?:上|里)?\s*)?(?:找(?:一下|一找|找|下)?|搜(?:索|寻|一下|一搜|搜|下)?|查找|检索|想看|求(?:一部|个)?|有没有)\s*(.+)$/su.exec(
-      trimmed,
-    );
-  if (verbMatch) {
-    drive = verbMatch[1] === "夸克" ? "quark" : verbMatch[1] === "百度" ? "baidu" : "all";
-    body = verbMatch[2].trim();
-  } else {
-    const bracketMatch = /^(?:(电影|电视剧|剧集|动漫|动画|番剧|综艺)\s*)?《([^》]{1,80})》[。！!？? ]*$/u.exec(
-      trimmed,
-    );
-    if (!bracketMatch) return undefined;
-    body = bracketMatch[1] ? `${bracketMatch[1]} ${bracketMatch[2]}` : bracketMatch[2];
-  }
-
-  body = body
-    .replace(/(?:的)?(?:百度|夸克)?(?:网盘)?(?:资源|链接|分享|全集)?(?:吧|吗|呢)?[。！!？? ]*$/u, "")
-    .trim();
-  const { type, rest } = parseMediaTypeHint(body);
-  const keyword = searchKeyword(rest);
-  if (!keyword || keyword.length > 60) return undefined;
-  return { keyword, drive, type, limit: 5 };
-}
-
-function compactCandidatesForModel(result: Extract<SearchResult, { ok: true }>): string {
-  return result.candidates
-    .map((item) => {
-      const drive = item.drive === "baidu" ? "百度" : "夸克";
-      const tags = [
-        item.media.resolution,
-        item.media.source,
-        item.media.codec,
-        ...item.media.dynamic_range,
-        ...item.media.subtitle,
-        item.size,
-        item.video_count ? `${item.video_count}个视频` : "",
-        item.has_subdirs ? "有子目录" : "",
-      ]
-        .filter(Boolean)
-        .join("/");
-      const warns = item.warnings.length ? ` 风险:${item.warnings.join(",")}` : "";
-      return `${item.id} [${drive}] ${item.title || "未命名"} (${tags || "无标签"}) 来源:${item.sources.join("/")}${warns}`;
-    })
-    .join("\n");
-}
 
 function formatSearch(result: SearchResult): string {
   if (!result.ok) {
@@ -243,7 +165,10 @@ function buildSaveCard(
   }
   if (!chosen.length) {
     for (const candidate of result.candidates.slice(0, 3)) {
-      if (/^c[1-9]\d{0,4}$/u.test(candidate.id) && (candidate.drive === "baidu" || candidate.drive === "quark")) {
+      if (
+        /^c[1-9]\d{0,4}$/u.test(candidate.id) &&
+        (candidate.drive === "baidu" || candidate.drive === "quark")
+      ) {
         chosen.push({ candidate });
       }
     }
@@ -470,10 +395,10 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
   let failure = false;
   let shuttingDown = false;
   let pending = false;
+  let compacting = false;
   let finalText = "";
   let agentTurns = 0;
-  let searchCalls = 0;
-  let fastSearchedThisTurn = false;
+  let researchCalls = 0;
   let searchReport = "";
   const inspectedCandidates = new Set<string>();
   let haltText = "";
@@ -504,9 +429,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
   let cardResult: SearchResult | undefined;
   let recommendedPicks: RecommendedPick[] | undefined;
   const knownSessions = new Map<string, string[]>();
-  let lastSearch:
-    | { session: string; candidates: string[]; summary: string; years: Record<string, unknown> }
-    | undefined;
+  const candidateYears: Record<string, unknown> = {};
   let startDeadline: ReturnType<typeof setTimeout> | undefined;
   let runDeadline: ReturnType<typeof setTimeout> | undefined;
   let recoveryDeadline: ReturnType<typeof setTimeout> | undefined;
@@ -599,14 +522,18 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       current.progressShown = true;
       void call(
         "sendMessage",
-        { chat_id: allowedUserId, text: "正在检索网盘，请稍候。" },
+        { chat_id: allowedUserId, text: "正在理解片名并检索验活，请稍候。" },
         { signal: current.controller.signal },
       ).catch(() => {});
-    }, 2_200);
+    }, 3_000);
   }
 
   function rememberSearch(result: SearchResult): void {
-    if (!result.ok || typeof result.session_id !== "string" || !/^sess_[0-9a-f]{8}$/u.test(result.session_id)) {
+    if (
+      !result.ok ||
+      typeof result.session_id !== "string" ||
+      !/^sess_[0-9a-f]{8}$/u.test(result.session_id)
+    ) {
       return;
     }
     const ids = result.candidates
@@ -618,16 +545,9 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       const oldest = knownSessions.keys().next().value;
       if (oldest) knownSessions.delete(oldest);
     }
-    const years: Record<string, unknown> =
-      lastSearch?.session === result.session_id ? { ...lastSearch.years } : {};
-    const summary = result.candidates
-      .map((item) => {
-        years[item.id] = item.media.year;
-        const drive = item.drive === "baidu" ? "百度" : "夸克";
-        return `${item.id}(${drive}/${item.media.resolution || "未知"}/${item.title.slice(0, 24)})`;
-      })
-      .join("、");
-    lastSearch = { session: result.session_id, candidates: ids, summary, years };
+    for (const item of result.candidates) {
+      candidateYears[item.id] = item.media.year;
+    }
   }
 
   function clearSaveCard(): void {
@@ -674,7 +594,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     saveInProgress = true;
     startActivity();
     try {
-      const rename = defaultRename(rawTitle, lastSearch?.years[candidateId]);
+      const rename = defaultRename(rawTitle, candidateYears[candidateId]);
       const preview = await previewSave({
         candidate_id: candidateId,
         session_id: sessionId,
@@ -683,7 +603,9 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       });
       if (!preview.ok) {
         stopActivity();
-        await reply(`无法预演转存（${preview.error}）。可以直接回复「存 ${candidateId} 到${category}」重试。`);
+        await reply(
+          `无法预演转存（${preview.error}）。可以直接回复「存 ${candidateId} 到${category}」重试。`,
+        );
         saveInProgress = false;
         return;
       }
@@ -692,7 +614,9 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       if (!shuttingDown) await reply(message);
     } catch {
       stopActivity();
-      if (!shuttingDown) await reply(`转存未能完成，请稍后查看网盘或回复「存 ${candidateId}」重试。`);
+      if (!shuttingDown) {
+        await reply(`转存未能完成，请稍后查看网盘或回复「存 ${candidateId}」重试。`);
+      }
     } finally {
       saveInProgress = false;
     }
@@ -725,12 +649,48 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     }
   }
 
+  function triggerCompaction(
+    ctx: Parameters<Polling["dispatch"]>[1],
+    manual = false,
+  ): boolean {
+    if (compacting) return false;
+    const usage = ctx.getContextUsage();
+    const shouldCompact =
+      manual ||
+      (usage !== undefined &&
+        ((usage.percent !== null && usage.percent >= compactPercentThreshold) ||
+          (usage.tokens !== null && usage.tokens >= compactTokenThreshold)));
+    if (!shouldCompact) return false;
+    compacting = true;
+    process.stderr.write(
+      `Context compaction triggered (manual=${manual}, tokens=${usage?.tokens ?? "unknown"}, percent=${usage?.percent ?? "unknown"})\n`,
+    );
+    ctx.compact({
+      customInstructions: compactInstructions,
+      onComplete: (result) => {
+        compacting = false;
+        process.stderr.write(`Context compacted (tokensBefore=${result.tokensBefore})\n`);
+        if (manual && !shuttingDown) {
+          void reply(`已完成记忆压缩（压缩前约 ${result.tokensBefore} tokens）。`);
+        }
+      },
+      onError: (err) => {
+        compacting = false;
+        process.stderr.write(`Context compaction error: ${err.message}\n`);
+        if (manual && !shuttingDown) {
+          void reply("当前对话较短或暂无需压缩，记忆已保持。");
+        }
+      },
+    });
+    return true;
+  }
+
   const dispatch: Polling["dispatch"] = async (messages, ctx) => {
     const message = messages[0];
     if (!message) return;
     const callback = callbackMessages.get(message);
     if (callback) {
-      if (pending || saveInProgress || !ctx.isIdle()) {
+      if (pending || saveInProgress || compacting || !ctx.isIdle()) {
         void call("answerCallbackQuery", {
           callback_query_id: callback.id,
           text: "还有请求正在处理，请稍后再点。",
@@ -738,7 +698,14 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
         return;
       }
       const panMatch = /^pan:([a-f0-9]{16}):(c[1-9]\d{0,4})$/u.exec(callback.data);
-      if (panMatch && activeCard && Date.now() < activeCard.expires && activeCard.nonce === panMatch[1] && activeCard.messageId === callback.messageId && activeCard.candidates.includes(panMatch[2])) {
+      if (
+        panMatch &&
+        activeCard &&
+        Date.now() < activeCard.expires &&
+        activeCard.nonce === panMatch[1] &&
+        activeCard.messageId === callback.messageId &&
+        activeCard.candidates.includes(panMatch[2])
+      ) {
         const candidateId = panMatch[2];
         const session = activeCard.session;
         const category = activeCard.categories[candidateId];
@@ -778,8 +745,17 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
         return;
       }
 
-      const catMatch = /^cat:([a-f0-9]{16}):(c[1-9]\d{0,4}):(电影|电视剧|动漫|综艺)$/u.exec(callback.data);
-      if (catMatch && categoryCard && Date.now() < categoryCard.expires && categoryCard.nonce === catMatch[1] && categoryCard.messageId === callback.messageId && categoryCard.candidateId === catMatch[2]) {
+      const catMatch = /^cat:([a-f0-9]{16}):(c[1-9]\d{0,4}):(电影|电视剧|动漫|综艺)$/u.exec(
+        callback.data,
+      );
+      if (
+        catMatch &&
+        categoryCard &&
+        Date.now() < categoryCard.expires &&
+        categoryCard.nonce === catMatch[1] &&
+        categoryCard.messageId === callback.messageId &&
+        categoryCard.candidateId === catMatch[2]
+      ) {
         const session = categoryCard.session;
         const title = categoryCard.title;
         clearSaveCard();
@@ -802,7 +778,6 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     if (!input) return;
 
     let prompt = input;
-    let fastSearchInput: PanSearchInput | undefined;
     const commandInput =
       /^(?:停|停了吧|停一下|停下|停吧|停止(?:吧|当前(?:任务|请求))?|取消(?:吧|当前(?:任务|请求))?|别搜了|不用搜了|stop)[。！! ]*$/iu.test(
         input,
@@ -830,15 +805,35 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
         case "help":
           await reply(helpText);
           return;
-        case "status":
+        case "status": {
+          const usage = ctx.getContextUsage();
+          const memInfo =
+            usage?.percent !== null && usage?.percent !== undefined
+              ? `（当前记忆占用 ${usage.percent.toFixed(1)}%）`
+              : "";
           await reply(
             saveInProgress
               ? "网盘正在处理已确认的转存。"
-              : pending || !ctx.isIdle()
-                ? "个人助手正在处理请求。"
-                : "个人助手在线。",
+              : compacting
+                ? "正在整理压缩对话记忆。"
+                : pending || !ctx.isIdle()
+                  ? "个人助手正在处理请求。"
+                  : `个人助手在线${memInfo}。`,
           );
           return;
+        }
+        case "compact": {
+          if (pending || saveInProgress || compacting || !ctx.isIdle()) {
+            await reply("当前有任务正在执行，请稍后再试 /compact。");
+            return;
+          }
+          if (triggerCompaction(ctx, true)) {
+            await reply("已开始压缩对话记忆，保留关键上下文，请稍候。");
+          } else {
+            await reply("当前已经在压缩中。");
+          }
+          return;
+        }
         case "stop": {
           const hadSelection = Boolean(activeCard || categoryCard);
           clearSaveCard();
@@ -855,26 +850,21 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
           );
           return;
         }
-        case "search": {
-          const { type, rest } = parseMediaTypeHint(args);
-          const keyword = searchKeyword(rest);
-          if (!keyword) {
-            await reply("用法 /search 片名（最多 100 字）");
+        case "search":
+          if (!args) {
+            await reply("用法 /search 片名");
             return;
           }
-          fastSearchInput = { keyword, type, drive: "all", limit: 5 };
+          prompt = `请调用 pan_research 搜索影视资源：${args}`;
           break;
-        }
         case "health":
           prompt = healthPrompt;
           break;
       }
-    } else {
-      fastSearchInput = extractFastSearch(input);
     }
 
-    if (pending || saveInProgress || !ctx.isIdle()) {
-      await reply("正在处理上一条消息，请稍后再发。");
+    if (pending || saveInProgress || compacting || !ctx.isIdle()) {
+      await reply(compacting ? "正在整理对话记忆，请稍等几秒再发。" : "正在处理上一条消息，请稍后再发。");
       return;
     }
 
@@ -884,51 +874,12 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     stopRequested = false;
     failure = false;
     finalText = "";
-    agentTurns = searchCalls = 0;
-    fastSearchedThisTurn = false;
+    agentTurns = researchCalls = 0;
     searchReport = haltText = "";
     cardResult = undefined;
     recommendedPicks = undefined;
     inspectedCandidates.clear();
     startActivity();
-
-    if (fastSearchInput) {
-      if (activity) scheduleSearchProgress(activity);
-      const fastResult = await searchPan(fastSearchInput, activity?.controller.signal);
-      if (activity?.progressTimer) {
-        clearTimeout(activity.progressTimer);
-        activity.progressTimer = undefined;
-      }
-      if (stopRequested || shuttingDown) {
-        clearDeadlines();
-        stopActivity();
-        pending = false;
-        if (!shuttingDown) await reply("本轮已停止。");
-        return;
-      }
-      if (!fastResult.ok || !fastResult.candidates.length) {
-        clearDeadlines();
-        stopActivity();
-        pending = false;
-        await reply(formatSearch(fastResult));
-        return;
-      }
-      fastSearchedThisTurn = true;
-      searchCalls = 1;
-      searchReport = formatSearch(fastResult);
-      rememberSearch(fastResult);
-      cardResult = fastResult;
-      prompt = [
-        `用户搜索了「${fastSearchInput.keyword}」，以下是已验活的候选（会话 ${fastResult.session_id}）：`,
-        compactCandidatesForModel(fastResult),
-        "请完成两件事：1) 调用一次 pan_recommend_card 选出你最推荐的 Top 3（附简短推荐理由和分类）；2) 用 1-3 句纯文本给出核心版本推荐对比即可，不要重列全部候选清单。",
-      ].join("\n");
-    } else if (commandInput !== "/health") {
-      const recent = lastSearch
-        ? `\n[当前最近搜索会话 ${lastSearch.session}，候选：${lastSearch.summary}]`
-        : "";
-      prompt = `${prompt}${recent}`;
-    }
 
     startDeadline = setTimeout(() => recover(ctx), startLimitMs);
     runDeadline = setTimeout(
@@ -981,18 +932,14 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       const sid = String(event.input.session_id || "");
       const cid = String(event.input.candidate_id || "");
       const known = knownSessions.get(sid);
-      if (!known) return { block: true, reason: "请使用本轮或最近一次真实搜索会话 ID。" };
-      if (!known.includes(cid)) return { block: true, reason: `候选 ${cid} 不在会话 ${sid} 中。` };
+      if (known && !known.includes(cid)) {
+        return { block: true, reason: `候选 ${cid} 不在会话 ${sid} 中。` };
+      }
       if (stagedSave) return { block: true, reason: "该转存已有预演，结束本轮。", terminate: true };
     }
-    if (event.toolName === "pan_search") {
-      if (fastSearchedThisTurn) {
-        return { block: true, reason: "本轮已完成网盘检索，请直接调用 pan_recommend_card 并总结。" };
-      }
-      if (++searchCalls > 1) {
-        haltAgent(ctx, searchReport || "本轮已检索。可以另发消息继续。");
-        return { block: true, terminate: true, reason: "请使用已返回的结果。" };
-      }
+    if (event.toolName === "pan_research" && ++researchCalls > 2) {
+      haltAgent(ctx, searchReport || "本轮检索已达上限。可以另发消息继续。");
+      return { block: true, terminate: true, reason: "请基于已有检索结果回复用户。" };
     }
     if (event.toolName === "pan_inspect") {
       const { candidate_id, session_id, sub_dir } = event.input;
@@ -1007,7 +954,9 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
 
   pi.on("tool_execution_start", ({ toolName, toolCallId }) => {
     const current = activity;
-    if (toolName !== "pan_search" || !current || current.progressShown || current.progressTimer) return;
+    if (toolName !== "pan_research" || !current || current.progressShown || current.progressTimer) {
+      return;
+    }
     current.searchToolId = toolCallId;
     scheduleSearchProgress(current);
   });
@@ -1025,24 +974,22 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
         // Ignore unstructured tool failures.
       }
     }
-    if (pending && toolName === "pan_recommend_card" && !haltText && textPart) {
+    if (pending && toolName === "pan_research" && !haltText && textPart) {
       try {
         const output = JSON.parse(textPart);
-        if (output.ok && Array.isArray(output.picks)) {
-          recommendedPicks = output.picks;
+        if (!output.ok && typeof output.error === "string") {
+          searchReport = formatSearch({ ok: false, error: output.error });
+        } else if (typeof output.session_id === "string") {
+          const artifact = getResearchArtifact(output.session_id);
+          if (artifact) {
+            searchReport = formatSearch(artifact.result);
+            rememberSearch(artifact.result);
+            cardResult = artifact.result;
+            recommendedPicks = artifact.picks;
+          }
         }
       } catch {
-        // Ignore malformed recommendation payload.
-      }
-    }
-    if (pending && toolName === "pan_search" && !haltText && textPart) {
-      try {
-        const output: SearchResult = JSON.parse(textPart);
-        searchReport = formatSearch(output);
-        rememberSearch(output);
-        if (output.ok) cardResult = output;
-      } catch {
-        // Ignore non-JSON tool failure.
+        // Ignore malformed subagent payload.
       }
     }
     if (!activity || activity.searchToolId !== toolCallId) return;
@@ -1068,7 +1015,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
             .join("\n");
   });
 
-  pi.on("agent_settled", async () => {
+  pi.on("agent_settled", async (_event, ctx) => {
     if (!pending || shuttingDown) return;
     const plan = stopRequested ? undefined : stagedSave;
     const result = stopRequested ? undefined : cardResult;
@@ -1087,6 +1034,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       pending = false;
       clearSaveCard();
       await runConfirmedSave(plan);
+      triggerCompaction(ctx, false);
       return;
     }
     try {
@@ -1094,6 +1042,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     } finally {
       pending = false;
     }
+    triggerCompaction(ctx, false);
   });
 
   pi.on("session_shutdown", () => {
