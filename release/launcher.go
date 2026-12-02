@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 //go:embed payload.tar.gz
@@ -88,6 +89,9 @@ func unpack(dir string) error {
 			return err
 		}
 		mode := fs.FileMode(entry.Mode).Perm() & 0700
+		if runtime.GOOS != "windows" && strings.HasPrefix(filepath.ToSlash(name), "python/bin/") {
+			mode |= 0100
+		}
 		switch entry.Typeflag {
 		case tar.TypeDir:
 			if err := os.MkdirAll(target, 0700); err != nil {
@@ -173,7 +177,7 @@ func run() (int, error) {
 		return 1, fmt.Errorf("prepare bundled runtime: %w", err)
 	}
 	python, _ := runtimeFiles()
-	args := append([]string{"-I", "-B", "-X", "utf8", "-m", "pan_cli.main"}, os.Args[1:]...)
+	args := append([]string{"-I", "-X", "utf8", "-m", "pan_cli.main"}, os.Args[1:]...)
 	cmd := exec.Command(filepath.Join(dir, python), args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.Env = append(os.Environ(), "PAN_CLI_RELEASE=1", "PAN_CLI_CACHE_DIR="+cache)

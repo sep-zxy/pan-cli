@@ -6,9 +6,10 @@ import os
 import posixpath
 from contextlib import suppress
 from pathlib import Path
+from typing import Any
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from pan_cli.errors import ErrorCode, PanCliError
@@ -129,6 +130,37 @@ def bundled_sources_registry_path() -> Path:
     return Path(__file__).resolve().parent / "sources_registry.json"
 
 
+def _default_slots() -> dict[str, SlotConfig]:
+    return {
+        "sidhub": SlotConfig(
+            enabled=True,
+            priority=100,
+            use_proxy=False,
+            domains=["https://sidhub.cc", "https://seedog.cc"],
+            max_detail_pages=3,
+            max_redirect_resolves=8,
+        ),
+        "wpzyz": SlotConfig(
+            enabled=False,
+            priority=85,
+            use_proxy=False,
+            domains=["https://www.wpzyz.top"],
+        ),
+        "cinemafan": SlotConfig(
+            enabled=True,
+            priority=80,
+            use_proxy=False,
+            domains=["https://www.cinemafan.org"],
+            max_detail_pages=3,
+        ),
+        "pansou_primary": SlotConfig(
+            enabled=True,
+            priority=90,
+            use_proxy=False,
+        ),
+    }
+
+
 class AppConfig(BaseModel):
     """Complete runtime configuration for pan-cli."""
 
@@ -136,39 +168,23 @@ class AppConfig(BaseModel):
     pansou: PanSouConfig = Field(default_factory=PanSouConfig)
     funnel: FunnelConfig = Field(default_factory=FunnelConfig)
     session: SessionConfig = Field(default_factory=SessionConfig)
-    slots: dict[str, SlotConfig] = Field(
-        default_factory=lambda: {
-            "sidhub": SlotConfig(
-                enabled=True,
-                priority=100,
-                use_proxy=False,
-                domains=["https://sidhub.cc", "https://seedog.cc"],
-                max_detail_pages=3,
-                max_redirect_resolves=8,
-            ),
-            "wpzyz": SlotConfig(
-                enabled=False,
-                priority=85,
-                use_proxy=False,
-                domains=["https://www.wpzyz.top"],
-            ),
-            "cinemafan": SlotConfig(
-                enabled=True,
-                priority=80,
-                use_proxy=False,
-                domains=["https://www.cinemafan.org"],
-                max_detail_pages=3,
-            ),
-            "pansou_primary": SlotConfig(
-                enabled=True,
-                priority=90,
-                use_proxy=False,
-            ),
-        }
-    )
+    slots: dict[str, SlotConfig] = Field(default_factory=_default_slots)
     drives: DrivesConfig = Field(default_factory=DrivesConfig)
     post_save: PostSaveConfig = Field(default_factory=PostSaveConfig)
     secrets: EnvSecrets = Field(default_factory=EnvSecrets)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _merge_default_slots(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or not isinstance(data.get("slots"), dict):
+            return data
+        merged = {name: cfg.model_dump() for name, cfg in _default_slots().items()}
+        for name, value in data["slots"].items():
+            if isinstance(value, dict) and isinstance(merged.get(name), dict):
+                merged[name] = {**merged[name], **value}
+            else:
+                merged[name] = value
+        return {**data, "slots": merged}
 
     def resolved_db_path(self) -> Path:
         return Path(self.session.db_path).expanduser()

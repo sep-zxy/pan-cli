@@ -132,6 +132,12 @@ class QuarkDriveAdapter(DriveAdapter):
         self.cookie = cookie
         self._client = client
         self._sleep_fn = sleep_fn
+        self._pooled_client: httpx.AsyncClient | None = None
+        self._client_depth = 0
+        self._share_cache: (
+            dict[tuple[str, str], tuple[str, dict[str, list[dict[str, Any]]]]] | None
+        ) = None
+        self._share_depth = 0
 
     @property
     def _headers(self) -> dict[str, str]:
@@ -142,6 +148,39 @@ class QuarkDriveAdapter(DriveAdapter):
         }
 
     @asynccontextmanager
+    async def client_scope(self) -> AsyncIterator[None]:
+        """Keep a pooled httpx.AsyncClient alive across multiple drive operations."""
+        self._client_depth += 1
+        created = False
+        if self._client is None and self._pooled_client is None:
+            self._pooled_client = httpx.AsyncClient(
+                base_url=self.BASE_URL, trust_env=False, headers=self._headers
+            )
+            created = True
+        try:
+            yield
+        finally:
+            self._client_depth -= 1
+            if created and self._client_depth == 0 and self._pooled_client is not None:
+                await self._pooled_client.aclose()
+                self._pooled_client = None
+
+    @asynccontextmanager
+    async def session_scope(self) -> AsyncIterator[None]:
+        """Reuse HTTP connections and per-share tokens/root listings within one search."""
+        async with self.client_scope():
+            self._share_depth += 1
+            created_cache = self._share_cache is None
+            if created_cache:
+                self._share_cache = {}
+            try:
+                yield
+            finally:
+                self._share_depth -= 1
+                if created_cache and self._share_depth == 0:
+                    self._share_cache = None
+
+    @asynccontextmanager
     async def _session(self) -> AsyncIterator[httpx.AsyncClient]:
         if not self.cookie.strip():
             raise PanCliError(
@@ -149,6 +188,8 @@ class QuarkDriveAdapter(DriveAdapter):
             )
         if self._client is not None:
             yield self._client
+        elif self._pooled_client is not None:
+            yield self._pooled_client
         else:
             async with httpx.AsyncClient(
                 base_url=self.BASE_URL, trust_env=False, headers=self._headers
@@ -358,6 +399,43 @@ class QuarkDriveAdapter(DriveAdapter):
             return AuthStatus(drive=self.drive_type, authenticated=False, message=exc.message)
         return AuthStatus(drive=self.drive_type, authenticated=True)
 
+    async def _resolve_share_token(
+        self, client: httpx.AsyncClient, share_url: str, passcode: str | None
+    ) -> tuple[str, str, tuple[str, str] | None, dict[str, list[dict[str, Any]]] | None]:
+        if self._share_cache is None:
+            pwd_id, stoken = await self._get_token(client, share_url, passcode)
+            return pwd_id, stoken, None, None
+        cache_key = (share_url, passcode or "")
+        cached = self._share_cache.get(cache_key)
+        if cached is not None:
+            pwd_id = urlsplit(share_url).path.rstrip("/").rsplit("/", 1)[-1]
+            return pwd_id, cached[0], cache_key, cached[1]
+        pwd_id, stoken = await self._get_token(client, share_url, passcode)
+        dirs: dict[str, list[dict[str, Any]]] = {}
+        self._share_cache[cache_key] = (stoken, dirs)
+        return pwd_id, stoken, cache_key, dirs
+
+    async def _cached_share_items(
+        self,
+        client: httpx.AsyncClient,
+        pwd_id: str,
+        stoken: str,
+        fid: str,
+        cache_key: tuple[str, str] | None,
+        cached_dirs: dict[str, list[dict[str, Any]]] | None,
+    ) -> list[dict[str, Any]]:
+        if cached_dirs is not None and fid in cached_dirs:
+            return cached_dirs[fid]
+        try:
+            rows = await self._share_items(client, pwd_id, stoken, fid)
+        except PanCliError:
+            if cache_key is not None and self._share_cache is not None:
+                self._share_cache.pop(cache_key, None)
+            raise
+        if cached_dirs is not None:
+            cached_dirs[fid] = rows
+        return rows
+
     async def inspect_share(
         self,
         share_url: str,
@@ -366,8 +444,12 @@ class QuarkDriveAdapter(DriveAdapter):
     ) -> ShareInspection:
         parts = _path_parts(sub_dir) if sub_dir is not None else []
         async with self._session() as client:
-            pwd_id, stoken = await self._get_token(client, share_url, passcode)
-            rows = await self._share_items(client, pwd_id, stoken, "0")
+            pwd_id, stoken, cache_key, cached_dirs = await self._resolve_share_token(
+                client, share_url, passcode
+            )
+            rows = await self._cached_share_items(
+                client, pwd_id, stoken, "0", cache_key, cached_dirs
+            )
             path = "/"
             files = [_as_entry(item, path) for item in rows]
             root_name = files[0].name if len(files) == 1 and files[0].is_dir else None
@@ -378,7 +460,9 @@ class QuarkDriveAdapter(DriveAdapter):
                         ErrorCode.INVALID_ARGUMENT, f"夸克分享子目录不存在：{path}{part}"
                     )
                 path = posixpath.join(path, part)
-                rows = await self._share_items(client, pwd_id, stoken, match.fsid)
+                rows = await self._cached_share_items(
+                    client, pwd_id, stoken, match.fsid, cache_key, cached_dirs
+                )
                 files = [_as_entry(item, path) for item in rows]
         return ShareInspection(
             share_url=share_url,

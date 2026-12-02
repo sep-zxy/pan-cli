@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from pan_cli.models import AuthStatus, DriveType, RemoteFile, ShareInspection, TransferResult
 
@@ -11,6 +13,11 @@ class DriveAdapter(ABC):
     """Unified interface for Baidu (bdpan) and Quark (web API) drive operations."""
 
     drive_type: DriveType
+
+    @asynccontextmanager
+    async def session_scope(self) -> AsyncIterator[None]:
+        """Optional scope for reusing HTTP connections across multiple calls."""
+        yield
 
     @abstractmethod
     async def inspect_share(

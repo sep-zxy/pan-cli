@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 import typer
 
-from pan_cli import commands, sources
+from pan_cli import commands, sources, worker
 from pan_cli.config import AppConfig, load_config
 from pan_cli.drives.baidu_bdpan import BaiduDriveAdapter
 from pan_cli.drives.quark_web import QuarkDriveAdapter
@@ -432,6 +432,14 @@ def sources_disable_cmd(
         )
 
     execute_json_command("sources disable", config, _run)
+
+
+@app.command("worker", hidden=True)
+def worker_cmd(
+    config: str | None = typer.Option(None, "--config", help="配置文件路径"),
+) -> None:
+    """运行常驻 stdio JSON-lines 工作进程（复用连接池与运行时）。"""
+    worker.run_worker(config)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import logging
 import random
 import time
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 
 import httpx
@@ -114,39 +115,47 @@ class SearchOrchestrator:
         )
         after_dedup = len(candidates)
         batch = _InspectionBatch()
-        await self._inspect(session_id, query, budget, batch, media_type)
+        async with AsyncExitStack() as stack:
+            for adapter in self.adapters.values():
+                await stack.enter_async_context(adapter.session_scope())
+            await self._inspect(session_id, query, budget, batch, media_type)
 
-        triggered = aggregate
-        if not aggregate:
-            triggered = bool(fallback) and (
-                use_fallback or len(batch.items) < self.config.pansou.fallback_min_valid
-            )
-        if triggered and not aggregate:
-            extra, fallback_stats = await self._run_slots_multi(fallback, terms)
-            stats.extend(fallback_stats)
-            raw.extend(extra)
-            # A rejected share code may be corrected by a fallback source without changing its ID.
-            fallback_candidates = self._rank(extra, query, drive_filter, media_type)
-            alternate_codes = {
-                (cand.drive_type, cand.share_id): cand.passcode
-                for cand in fallback_candidates
-                if cand.passcode
-            }
-            merged = self._rank(raw, query, drive_filter, media_type)
-            for candidate in merged:
-                key = (candidate.drive_type, candidate.share_id)
-                if key in batch.rejected_codes and alternate_codes.get(key) != candidate.passcode:
-                    candidate.passcode = alternate_codes.get(key) or candidate.passcode
-            after_dedup += self.session_store.append_candidates(session_id, merged)
-            batch.items = [
-                self.session_store.get_candidate(item.id, session_id)[3] or item
-                for item in batch.items
-            ]
-            self.session_store.update_session_meta(
-                session_id, fallback_triggered=True, slot_stats=stats
-            )
-            batch.attempted.difference_update(batch.rejected_codes.values())
-            await self._inspect(session_id, query, budget - batch.request_count, batch, media_type)
+            triggered = aggregate
+            if not aggregate:
+                triggered = bool(fallback) and (
+                    use_fallback or len(batch.items) < self.config.pansou.fallback_min_valid
+                )
+            if triggered and not aggregate:
+                extra, fallback_stats = await self._run_slots_multi(fallback, terms)
+                stats.extend(fallback_stats)
+                raw.extend(extra)
+                # A rejected share code may be corrected by a fallback source without changing ID.
+                fallback_candidates = self._rank(extra, query, drive_filter, media_type)
+                alternate_codes = {
+                    (cand.drive_type, cand.share_id): cand.passcode
+                    for cand in fallback_candidates
+                    if cand.passcode
+                }
+                merged = self._rank(raw, query, drive_filter, media_type)
+                for candidate in merged:
+                    key = (candidate.drive_type, candidate.share_id)
+                    if (
+                        key in batch.rejected_codes
+                        and alternate_codes.get(key) != candidate.passcode
+                    ):
+                        candidate.passcode = alternate_codes.get(key) or candidate.passcode
+                after_dedup += self.session_store.append_candidates(session_id, merged)
+                batch.items = [
+                    self.session_store.get_candidate(item.id, session_id)[3] or item
+                    for item in batch.items
+                ]
+                self.session_store.update_session_meta(
+                    session_id, fallback_triggered=True, slot_stats=stats
+                )
+                batch.attempted.difference_update(batch.rejected_codes.values())
+                await self._inspect(
+                    session_id, query, budget - batch.request_count, batch, media_type
+                )
 
         batch.raise_if_blocked()
         return (
@@ -166,7 +175,10 @@ class SearchOrchestrator:
         budget = limit or self.config.funnel.default_inspect_limit
         pending = self.session_store.count_pending(session_id)
         batch = _InspectionBatch()
-        await self._inspect(session_id, session["query"], budget, batch)
+        async with AsyncExitStack() as stack:
+            for adapter in self.adapters.values():
+                await stack.enter_async_context(adapter.session_scope())
+            await self._inspect(session_id, session["query"], budget, batch)
         batch.raise_if_blocked()
         stats = [SlotStat.model_validate(stat) for stat in session["slot_stats"]]
         result = self._result(session_id, session["query"], stats, pending, pending, batch)
