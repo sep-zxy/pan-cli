@@ -58,16 +58,16 @@ const methods = new Set([
   "editMessageReplyMarkup",
 ]);
 const helpText = [
-  "可以直接用自然语言连续对话：",
-  "• 找片：「想看关于我转生变成史莱姆这档事 苍海之泪」「把转身改成转生搜一下」",
-  "• 转存：出结果后点推荐卡片按钮，或发「存第一个」「把推荐的第一个存到动漫」「存 c3」",
+  "**可以直接用自然语言连续对话：**",
+  "- 找片：「想看关于我转生变成史莱姆这档事 苍海之泪」「把转身改成转生搜一下」",
+  "- 转存：出结果后点推荐卡片按钮，或发「存第一个」「把推荐的第一个存到动漫」「存 `c3`」",
   "",
-  "快捷命令：",
-  "/search 片名 · 搜索百度和夸克网盘",
-  "/compact · 整理压缩对话记忆",
-  "/health · 查看 VPS 和 Pool 健康状态",
-  "/status · 查看助手是否在线",
-  "/stop · 停止当前请求",
+  "**快捷命令：**",
+  "- `/search 片名` · 搜索百度和夸克网盘",
+  "- `/compact` · 整理压缩对话记忆",
+  "- `/health` · 查看 VPS 和 Pool 健康状态",
+  "- `/status` · 查看助手是否在线",
+  "- `/stop` · 停止当前请求",
 ].join("\n");
 
 type SearchResult = PanSearchResult;
@@ -75,6 +75,92 @@ const startLimitMs = 15_000;
 const agentLimitMs = 210_000;
 const stopGraceMs = 8_000;
 const agentTurnLimit = 7;
+
+function escapeHtml(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function escapeAttr(value: string): string {
+  return escapeHtml(value).replaceAll('"', "&quot;");
+}
+
+function formatInlineMarkdown(raw: string): string {
+  const placeholders: string[] = [];
+  const hold = (html: string) => {
+    const idx = placeholders.length;
+    placeholders.push(html);
+    return `\u0000${idx}\u0000`;
+  };
+
+  let text = raw.replace(/`([^`\n]+)`/g, (_m, code: string) =>
+    hold(`<code>${escapeHtml(code)}</code>`),
+  );
+  text = text.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, href: string) =>
+    hold(`<a href="${escapeAttr(href)}">${escapeHtml(label)}</a>`),
+  );
+  text = escapeHtml(text);
+  text = text.replace(/\*\*([^*\n]+?)\*\*/g, "<b>$1</b>");
+  text = text.replace(/__([^_\n]+?)__/g, "<b>$1</b>");
+  text = text.replace(/~~([^~\n]+?)~~/g, "<s>$1</s>");
+  text = text.replace(/(^|[^\w*])\*([^*\n]+?)\*(?!\*)/g, "$1<i>$2</i>");
+
+  return text.replace(/\u0000(\d+)\u0000/g, (_m, idx: string) => placeholders[Number(idx)] ?? "");
+}
+
+export function markdownToTelegramHtml(input: string): string {
+  const blocks: string[] = [];
+  const holdBlock = (html: string) => {
+    const idx = blocks.length;
+    blocks.push(html);
+    return `\u0001${idx}\u0001`;
+  };
+
+  const normalized = input.replace(/\r\n?/g, "\n");
+  const withCodeBlocks = normalized.replace(
+    /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g,
+    (_m, _lang: string, code: string) => holdBlock(`<pre><code>${escapeHtml(code.replace(/\n+$/, ""))}</code></pre>`),
+  );
+
+  const lines = withCodeBlocks.split("\n");
+  const out: string[] = [];
+  let quoteLines: string[] = [];
+  const flushQuote = () => {
+    if (!quoteLines.length) return;
+    out.push(`<blockquote>${quoteLines.map(formatInlineMarkdown).join("\n")}</blockquote>`);
+    quoteLines = [];
+  };
+
+  for (const line of lines) {
+    const placeholderMatch = /^\u0001(\d+)\u0001$/u.exec(line.trim());
+    if (placeholderMatch) {
+      flushQuote();
+      out.push(blocks[Number(placeholderMatch[1])] ?? "");
+      continue;
+    }
+    const quoteMatch = /^>\s?(.*)$/.exec(line);
+    if (quoteMatch) {
+      quoteLines.push(quoteMatch[1]);
+      continue;
+    }
+    flushQuote();
+    const headingMatch = /^#{1,6}\s+(.+)$/.exec(line);
+    if (headingMatch) {
+      out.push(`<b>${formatInlineMarkdown(headingMatch[1])}</b>`);
+      continue;
+    }
+    const bulletMatch = /^[-*]\s+(.+)$/.exec(line);
+    if (bulletMatch) {
+      out.push(`• ${formatInlineMarkdown(bulletMatch[1])}`);
+      continue;
+    }
+    out.push(formatInlineMarkdown(line));
+  }
+  flushQuote();
+
+  return out
+    .join("\n")
+    .replace(/\u0001(\d+)\u0001/g, (_m, idx: string) => blocks[Number(idx)] ?? "");
+}
 
 function formatSearch(result: SearchResult): string {
   if (!result.ok) {
@@ -105,11 +191,14 @@ function formatSearch(result: SearchResult): string {
       SUBDIR_ONLY_NEEDS_INSPECT: "需查看子目录",
     };
     const risks = item.warnings.map((warning) => riskLabels[warning] ?? warning).join("、");
+    const safeTitle = (item.title || "未命名分享").replaceAll("`", "'");
     return [
-      `${index + 1}. ${item.title || "未命名分享"}（${item.id}）`,
+      `${index + 1}. **${safeTitle}**（\`${item.id}\`）`,
       summary,
-      risks ? `注意 ${risks}` : "",
-      item.share_url ? `${item.share_url}${item.passcode ? `  提取码 ${item.passcode}` : ""}` : "",
+      risks ? `⚠️ ${risks}` : "",
+      item.share_url
+        ? `[打开分享](${item.share_url})${item.passcode ? ` · 提取码 \`${item.passcode}\`` : ""}`
+        : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -121,11 +210,11 @@ function formatSearch(result: SearchResult): string {
     )
     .join("、");
   return [
-    lines.length ? `全部验活候选（共 ${lines.length} 条）` : "本批没有验活候选。",
+    lines.length ? `**全部验活候选（共 ${lines.length} 条）**` : "本批没有验活候选。",
     ...lines,
-    slots ? `来源插槽命中 ${slots}` : "",
+    slots ? `来源插槽命中：${slots}` : "",
     result.session_id
-      ? `会话 ${result.session_id}。可直接点下方推荐按钮，或发「存第一个」「存 c4」「看第一个文件」。`
+      ? `会话 \`${result.session_id}\`。可直接点下方推荐按钮，或发「存第一个」「存 \`c4\`」「看第一个文件」。`
       : "",
     typeof result.remaining === "number" && result.remaining > 0
       ? `还有 ${result.remaining} 个待验活，可回复「继续找」。`
@@ -177,11 +266,13 @@ function buildSaveCard(
 
   const lines = chosen.map(({ candidate, reason }, index) => {
     const drive = candidate.drive === "baidu" ? "百度" : "夸克";
-    const title = Array.from(candidate.title || "未命名分享").slice(0, 42).join("");
-    const meta = [candidate.id, title, drive, candidate.media.resolution, candidate.size]
+    const title = Array.from((candidate.title || "未命名分享").replaceAll("`", "'"))
+      .slice(0, 42)
+      .join("");
+    const meta = [`\`${candidate.id}\``, title, drive, candidate.media.resolution, candidate.size]
       .filter(Boolean)
       .join(" · ");
-    return reason ? `推荐 ${index + 1}：${meta}\n理由：${reason}` : `推荐 ${index + 1}：${meta}`;
+    return reason ? `**推荐 ${index + 1}**：${meta}\n> 理由：${reason}` : `**推荐 ${index + 1}**：${meta}`;
   });
 
   const categories: Record<string, LibraryCategory | undefined> = {};
@@ -197,9 +288,9 @@ function buildSaveCard(
     categories,
     titles,
     text: [
-      `AI 推荐 Top ${chosen.length}（${result.session_id}）`,
+      `**AI 推荐 Top ${chosen.length}**（\`${result.session_id}\`）`,
       ...lines,
-      "点下方按钮直接转存，也可以直接发自然语言指定任意候选（如「存 c4 到电影」）。",
+      "点下方按钮直接转存，也可以发自然语言指定任意候选（如「存 `c4` 到电影」）。",
     ].join("\n"),
     reply_markup: {
       inline_keyboard: chosen.map(({ candidate }, index) => {
@@ -369,19 +460,32 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     try {
       while (remaining) {
         let end = remaining.length;
-        if (end > 3000) {
-          const newline = remaining.lastIndexOf("\n", 3000);
-          end = newline >= 1000 ? newline : 3000;
+        if (end > 2600) {
+          const newline = remaining.lastIndexOf("\n", 2600);
+          end = newline >= 800 ? newline : 2600;
           if (/^[\uDC00-\uDFFF]$/u.test(remaining[end] ?? "")) --end;
         }
         const chunk = remaining.slice(0, end);
         remaining = remaining.slice(end).trimStart();
-        const sent = await call<{ message_id: number }>("sendMessage", {
-          chat_id: allowedUserId,
-          text: chunk,
-          link_preview_options: { is_disabled: true },
-          ...(remaining === "" && replyMarkup ? { reply_markup: replyMarkup } : {}),
-        });
+        const extraMarkup = remaining === "" && replyMarkup ? { reply_markup: replyMarkup } : {};
+        const html = markdownToTelegramHtml(chunk);
+        let sent: { message_id: number };
+        try {
+          sent = await call<{ message_id: number }>("sendMessage", {
+            chat_id: allowedUserId,
+            text: html,
+            parse_mode: "HTML",
+            link_preview_options: { is_disabled: true },
+            ...extraMarkup,
+          });
+        } catch {
+          sent = await call<{ message_id: number }>("sendMessage", {
+            chat_id: allowedUserId,
+            text: chunk,
+            link_preview_options: { is_disabled: true },
+            ...extraMarkup,
+          });
+        }
         lastMessageId = sent.message_id;
       }
     } catch {
