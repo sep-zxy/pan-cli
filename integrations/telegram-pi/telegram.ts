@@ -148,9 +148,10 @@ export function markdownToTelegramHtml(input: string): string {
       out.push(`<b>${formatInlineMarkdown(headingMatch[1])}</b>`);
       continue;
     }
-    const bulletMatch = /^[-*]\s+(.+)$/.exec(line);
+    const bulletMatch = /^(\s*)[-*]\s+(.+)$/.exec(line);
     if (bulletMatch) {
-      out.push(`• ${formatInlineMarkdown(bulletMatch[1])}`);
+      const indent = bulletMatch[1].length >= 2 ? "   " : "";
+      out.push(`${indent}• ${formatInlineMarkdown(bulletMatch[2])}`);
       continue;
     }
     out.push(formatInlineMarkdown(line));
@@ -169,52 +170,63 @@ function formatSearch(result: SearchResult): string {
     if (result.error === "BDPAN_NOT_AUTHENTICATED") return "百度网盘需要重新授权。";
     return `这次没能完成网盘搜索（${result.error}）。`;
   }
+  const riskLabels: Record<string, string> = {
+    CONTAINS_AD_FILES: "含广告文件（转存自动清理）",
+    SUSPECTED_OBFUSCATED_NAME: "疑似文件名混淆",
+    ENCRYPTED_ARCHIVE: "加密压缩包",
+    SUBDIR_ONLY_NEEDS_INSPECT: "根目录仅文件夹",
+  };
   const lines = result.candidates.map((item, index) => {
     const drive = item.drive === "baidu" ? "百度" : item.drive === "quark" ? "夸克" : "网盘";
-    const summary = [
-      drive,
-      item.sources.join("/") || "来源未知",
+    const specParts = [
       item.media.resolution,
       item.media.source,
-      item.media.codec,
       ...item.media.dynamic_range,
+      item.media.codec,
       ...item.media.subtitle,
-      item.size,
-      item.video_count ? `${item.video_count} 个视频` : "",
-      item.has_subdirs ? "有子目录" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    const riskLabels: Record<string, string> = {
-      SUSPECTED_OBFUSCATED_NAME: "疑似文件名混淆",
-      ENCRYPTED_ARCHIVE: "加密压缩包",
-      SUBDIR_ONLY_NEEDS_INSPECT: "需查看子目录",
-    };
-    const risks = item.warnings.map((warning) => riskLabels[warning] ?? warning).join("、");
+      item.size && item.size !== "0 B" ? item.size : "",
+    ].filter(Boolean);
+    const specText = specParts.join(" · ") || "规格待核对";
     const safeTitle = (item.title || "未命名分享").replaceAll("`", "'");
+
+    const videos = item.files_preview.filter((f) => f.is_video === true && f.name);
+    const firstFile = videos[0]?.name || item.files_preview[0]?.name;
+    const countSuffix =
+      typeof item.video_count === "number" && item.video_count > 0
+        ? `（${item.video_count} 个视频）`
+        : item.has_subdirs
+          ? "（含子目录）"
+          : "";
+    const fileLine = firstFile
+      ? `   文件：\`${firstFile.replaceAll("`", "'")}\`${countSuffix}`
+      : countSuffix
+        ? `   文件：${countSuffix.replace(/[（）]/g, "")}`
+        : "";
+
+    const risks = item.warnings.map((warning) => riskLabels[warning] ?? warning).join("、");
+    const linkLine = item.share_url
+      ? `   链接：[打开分享](${item.share_url})${item.passcode ? ` · 提取码 \`${item.passcode}\`` : ""}`
+      : "";
+
     return [
-      `${index + 1}. **${safeTitle}**（\`${item.id}\`）`,
-      summary,
-      risks ? `⚠️ ${risks}` : "",
-      item.share_url
-        ? `[打开分享](${item.share_url})${item.passcode ? ` · 提取码 \`${item.passcode}\`` : ""}`
-        : "",
+      `${index + 1}. **[${drive}] \`${item.id}\`** ｜ **${specText}**`,
+      `   片名：${safeTitle}`,
+      fileLine,
+      risks ? `   注意：⚠️ ${risks}` : "",
+      linkLine,
     ]
       .filter(Boolean)
       .join("\n");
   });
-  const slots = result.slot_stats
-    .map(
-      ({ slot, status, count }) =>
-        `${slot} ${count ?? "未知"}${status && status !== "ok" ? `（${status}）` : ""}`,
-    )
-    .join("、");
+  const totalHits = result.slot_stats.reduce(
+    (sum, s) => sum + (typeof s.count === "number" ? s.count : 0),
+    0,
+  );
   return [
-    lines.length ? `**全部验活候选（共 ${lines.length} 条）**` : "本批没有验活候选。",
+    lines.length ? `**📦 全部候选（共 ${lines.length} 条）**` : "本批没有验活候选。",
     ...lines,
-    slots ? `来源插槽命中：${slots}` : "",
     result.session_id
-      ? `会话 \`${result.session_id}\`。可直接点下方推荐按钮，或发「存第一个」「存 \`c4\`」「看第一个文件」。`
+      ? `会话 \`${result.session_id}\`${totalHits ? `（源站共命中 ${totalHits} 条）` : ""} · 可点下方按钮转存，或直接发「存 \`c1\`」「看 \`c2\` 文件」。`
       : "",
     typeof result.remaining === "number" && result.remaining > 0
       ? `还有 ${result.remaining} 个待验活，可回复「继续找」。`
@@ -267,12 +279,18 @@ function buildSaveCard(
   const lines = chosen.map(({ candidate, reason }, index) => {
     const drive = candidate.drive === "baidu" ? "百度" : "夸克";
     const title = Array.from((candidate.title || "未命名分享").replaceAll("`", "'"))
-      .slice(0, 42)
+      .slice(0, 48)
       .join("");
-    const meta = [`\`${candidate.id}\``, title, drive, candidate.media.resolution, candidate.size]
+    const spec = [
+      candidate.media.resolution,
+      ...candidate.media.dynamic_range,
+      candidate.media.source,
+      candidate.size && candidate.size !== "0 B" ? candidate.size : "",
+    ]
       .filter(Boolean)
       .join(" · ");
-    return reason ? `**推荐 ${index + 1}**：${meta}\n> 理由：${reason}` : `**推荐 ${index + 1}**：${meta}`;
+    const header = `**${index + 1}. [${drive}] \`${candidate.id}\`**${spec ? ` ｜ **${spec}**` : ""}`;
+    return reason ? `${header}\n${title}\n> ${reason}` : `${header}\n${title}`;
   });
 
   const categories: Record<string, LibraryCategory | undefined> = {};
@@ -288,14 +306,21 @@ function buildSaveCard(
     categories,
     titles,
     text: [
-      `**AI 推荐 Top ${chosen.length}**（\`${result.session_id}\`）`,
-      ...lines,
-      "点下方按钮直接转存，也可以发自然语言指定任意候选（如「存 `c4` 到电影」）。",
+      `**🏆 AI 推荐 Top ${chosen.length}**（\`${result.session_id}\`）`,
+      "",
+      lines.join("\n\n"),
+      "",
+      "点下方按钮直接转存，也可发自然语言指定任意候选（如「存 `c4` 到电影」）。",
     ].join("\n"),
     reply_markup: {
       inline_keyboard: chosen.map(({ candidate }, index) => {
         const drive = candidate.drive === "baidu" ? "百度" : "夸克";
-        const spec = [candidate.media.resolution, candidate.size].filter(Boolean).join(" ");
+        const spec = [
+          candidate.media.resolution,
+          candidate.size && candidate.size !== "0 B" ? candidate.size : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         return [
           {
             text: `转存推荐${index + 1} · ${candidate.id} ${drive}${spec ? ` (${spec})` : ""}`,
@@ -461,8 +486,9 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       while (remaining) {
         let end = remaining.length;
         if (end > 2600) {
+          const para = remaining.lastIndexOf("\n\n", 2600);
           const newline = remaining.lastIndexOf("\n", 2600);
-          end = newline >= 800 ? newline : 2600;
+          end = para >= 800 ? para : newline >= 800 ? newline : 2600;
           if (/^[\uDC00-\uDFFF]$/u.test(remaining[end] ?? "")) --end;
         }
         const chunk = remaining.slice(0, end);
@@ -503,6 +529,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
   let finalText = "";
   let agentTurns = 0;
   let researchCalls = 0;
+  let researchedThisTurn = false;
   let searchReport = "";
   const inspectedCandidates = new Set<string>();
   let haltText = "";
@@ -626,7 +653,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       current.progressShown = true;
       void call(
         "sendMessage",
-        { chat_id: allowedUserId, text: "正在理解片名并检索验活，请稍候。" },
+        { chat_id: allowedUserId, text: "正在并行检索百度与夸克并核验包内文件，请稍候。" },
         { signal: current.controller.signal },
       ).catch(() => {});
     }, 3_000);
@@ -979,6 +1006,7 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
     failure = false;
     finalText = "";
     agentTurns = researchCalls = 0;
+    researchedThisTurn = false;
     searchReport = haltText = "";
     cardResult = undefined;
     recommendedPicks = undefined;
@@ -1046,6 +1074,12 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
       return { block: true, terminate: true, reason: "请基于已有检索结果回复用户。" };
     }
     if (event.toolName === "pan_inspect") {
+      if (researchedThisTurn) {
+        return {
+          block: true,
+          reason: "pan_research 已在子代理内完成文件核验，请直接基于返回结果用 1-3 句 Markdown 回复用户。",
+        };
+      }
       const { candidate_id, session_id, sub_dir } = event.input;
       const key = JSON.stringify([session_id, candidate_id, sub_dir]);
       if (inspectedCandidates.has(key) || inspectedCandidates.size >= 3) {
@@ -1067,6 +1101,9 @@ export default async function registerTelegram(pi: ExtensionAPI): Promise<void> 
 
   pi.on("tool_execution_end", ({ toolCallId, toolName, result }) => {
     const textPart = result?.content?.find?.((part: { type: string }) => part.type === "text")?.text;
+    if (pending && toolName === "pan_research") {
+      researchedThisTurn = true;
+    }
     if (pending && toolName === "pan_save_preview" && !haltText && textPart) {
       try {
         const output = JSON.parse(textPart);
