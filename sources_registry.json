@@ -2,7 +2,7 @@
   "version": 1,
   "upstream_repo": "fish2018/pansou",
   "upstream_commit": "221665fb2c9279f22af4684ea2d8c0c331eac1cc",
-  "last_synced_at": "2026-11-30T17:51:40+00:00",
+  "last_synced_at": "2026-12-21T10:12:56+00:00",
   "ttl_hours": 168,
   "plugins": [
     {
